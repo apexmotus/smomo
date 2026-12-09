@@ -41,8 +41,7 @@ ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api.
   ends there.
 - **`ci.yml`** runs lint, typecheck and builds on every PR. The api tests in
   `apps/api/test` are integration tests against a live Supabase project, so they are not
-  run in CI. The `lint-and-build`
-  check is required to merge into `main`.
+  run in CI. The `lint-and-build` check is required to merge into `main`.
 
 ## Approving a release
 
