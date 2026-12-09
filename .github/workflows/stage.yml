@@ -1,0 +1,131 @@
+name: Stage
+
+# One stage of the release (dev, production or demo): migrate that stage's database, then
+# build and deploy api -> admin -> web against it. Called from deploy.yml; the GitHub
+# environment named here supplies the stage's Supabase config and holds its approval rule.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      # preview: deploy, then point the stage's hosts at it.
+      # production: `vercel deploy --prod`, which moves the projects' production domains.
+      vercel-target:
+        type: string
+        required: true
+      web-host:
+        type: string
+        required: true
+      api-host:
+        type: string
+        required: true
+      console-host:
+        type: string
+        required: true
+    outputs:
+      api-url:
+        value: ${{ jobs.deploy.outputs.api-url }}
+      admin-url:
+        value: ${{ jobs.deploy.outputs.admin-url }}
+      web-url:
+        value: ${{ jobs.deploy.outputs.web-url }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: https://${{ inputs.web-host }}
+    outputs:
+      api-url: ${{ steps.api.outputs.url }}
+      admin-url: ${{ steps.admin.outputs.url }}
+      web-url: ${{ steps.web.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_SCOPE: thabomollos-projects
+      TARGET: ${{ inputs.vercel-target }}
+      # Environment-level: each stage has its own Supabase project.
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_GEOLOCATION_ENABLED: ${{ vars.NEXT_PUBLIC_GEOLOCATION_ENABLED }}
+      NEXT_PUBLIC_SHOW_RATINGS: ${{ vars.NEXT_PUBLIC_SHOW_RATINGS }}
+      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+    steps:
+      # Fail before touching anything if this stage isn't fully configured; a missing
+      # Supabase value would otherwise ship a stage pointed at the wrong database.
+      - name: Check stage config
+        run: |
+          for v in VERCEL_TOKEN VERCEL_ORG_ID SUPABASE_PROJECT_REF SUPABASE_DB_URL SUPABASE_ACCESS_TOKEN NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+            [ -n "${!v}" ] || { echo "::error::$v is not set for the '${{ inputs.environment }}' environment (see docs/DEPLOY.md)"; exit 1; }
+          done
+          case "$NEXT_PUBLIC_SUPABASE_URL" in
+            "https://$SUPABASE_PROJECT_REF.supabase.co") ;;
+            *) echo "::error::NEXT_PUBLIC_SUPABASE_URL does not match SUPABASE_PROJECT_REF"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm i -g vercel@latest
+
+      # Before the code that needs it. Migrations must be backwards compatible with the
+      # code still running (expand first, contract in a later release).
+      # SUPABASE_DB_URL must be the Session pooler string: runners have no IPv6, and the
+      # direct db.<ref>.supabase.co host is IPv6-only.
+      - name: Migrate database
+        run: supabase db push --db-url "$SUPABASE_DB_URL"
+
+      - name: Deploy edge functions
+        run: supabase functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --use-api
+
+      - name: Deploy api
+        id: api
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
+        run: |
+          url=$(scripts/vercel-deploy.sh "$TARGET" \
+            "SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL" \
+            "SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY")
+          [ "$TARGET" = production ] || vercel alias set "$url" "${{ inputs.api-host }}" --scope="$VERCEL_SCOPE" --token="$VERCEL_TOKEN"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy admin
+        id: admin
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+        run: |
+          url=$(scripts/vercel-deploy.sh "$TARGET" \
+            "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL" \
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY")
+          [ "$TARGET" = production ] || vercel alias set "$url" "${{ inputs.console-host }}" --scope="$VERCEL_SCOPE" --token="$VERCEL_TOKEN"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # Outside production, web is pinned to this run's immutable api deployment rather than
+      # the stage's api host, so a UAT re-alias keeps web and api from the same commit.
+      - name: Deploy web
+        id: web
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+          NEXT_PUBLIC_SITE_URL: https://${{ inputs.web-host }}
+          NEXT_PUBLIC_CONSOLE_URL: https://${{ inputs.console-host }}
+        run: |
+          if [ "$TARGET" = production ]; then api="https://${{ inputs.api-host }}"; else api="${{ steps.api.outputs.url }}"; fi
+          export NEXT_PUBLIC_API_URL="$api/v1"
+          url=$(scripts/vercel-deploy.sh "$TARGET" \
+            "API_URL=$NEXT_PUBLIC_API_URL" \
+            "NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL" \
+            "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL" \
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY")
+          [ "$TARGET" = production ] || vercel alias set "$url" "${{ inputs.web-host }}" --scope="$VERCEL_SCOPE" --token="$VERCEL_TOKEN"
+          echo "url=$url" >> "$GITHUB_OUTPUT"

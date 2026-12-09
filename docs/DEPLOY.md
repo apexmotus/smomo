@@ -1,110 +1,129 @@
 # Deploying SMOMO
 
 ```
-push to main ─▶ DEV (auto) ─▶ smoke test ─▶ UAT (approval) ─▶ PROD (approval) ─▶ smoke test
+push to main ─▶ DEV (auto) ─▶ smoke ─▶ UAT (approval) ─▶ PROD (approval) ─▶ smoke ─▶ DEMO (approval) ─▶ smoke
 ```
 
-Three Vercel projects ship together, from the same commit, in every stage:
+| Stage | Web | API | Console (admin) | Supabase project | Must stay stable? |
+|---|---|---|---|---|---|
+| DEV | dev.smomo.co.za | api.dev.smomo.co.za | console.dev.smomo.co.za | `quuhukesyyqkerbjtmpw` (free org) | no |
+| UAT | uat.smomo.co.za | api.uat.smomo.co.za | console.uat.smomo.co.za | same as DEV | no |
+| PROD | smomo.co.za | api.smomo.co.za | console.smomo.co.za | `ltnjiihfgvwtzrmtkclh` (apex-products, Pro) | **yes, top priority** |
+| DEMO | demo.smomo.co.za | api.demo.smomo.co.za | console.demo.smomo.co.za | `ruldcuzyqzclpwlmgkck` (apex-products, Pro) | **yes, shown to clients** |
 
-| App | Vercel project | DEV | UAT | PROD |
-|---|---|---|---|---|
-| `apps/web` | `smomo` | smomo-dev.vercel.app | smomo-uat.vercel.app | smomo.vercel.app |
-| `apps/api` | `smomo-api` | smomo-api-dev.vercel.app | smomo-api-uat.vercel.app | smomo-api.vercel.app |
-| `apps/admin` | `smomo-admin` | smomo-admin-dev.vercel.app | smomo-admin-uat.vercel.app | smomo-admin.vercel.app |
-
-The mobile app is not part of this pipeline; it ships through EAS (`apps/mobile/eas.json`) and
-talks to the PROD api.
+Every stage runs on the same three Vercel projects (`smomo` = web, `smomo-api`, and the admin
+project), all from the same commit. Only the hosts and the database differ. The mobile app
+ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api.
 
 ## How it works
 
-- **GitHub Actions owns every deploy** (`.github/workflows/deploy.yml`) through the Vercel CLI.
-  The Vercel Git integration must stay **disconnected** on all three projects, or Vercel
-  deploys straight to production on every push and skips the gates.
-- **DEV** builds api → admin → web and points the `-dev` aliases at them. The web build is
-  pinned to that run's own api deployment URL, not the moving alias.
-- **smoke-dev** runs `scripts/smoke.mjs` against DEV: api health, a data-backed api listing,
-  and real page copy on web and admin. It also fails if a page got redirected off-host
-  (a Deployment Protection SSO wall would otherwise look like a 200).
-- **UAT** is not a rebuild. It points the `-uat` aliases at the exact deployments DEV
-  smoke-tested.
-- **PROD** rebuilds with production URLs baked into the browser bundle, deploys with
-  `--prod` (which moves the production domains), then smoke-tests production.
+- **GitHub Actions owns every deploy** through the Vercel CLI. The Vercel Git integration
+  must stay **disconnected** on all three projects, or Vercel deploys to production on every
+  push and skips the gates.
+- **`stage.yml`** is one stage (DEV, PROD or DEMO). It:
+  1. checks the stage is fully configured;
+  2. migrates that stage's database (`supabase db push`);
+  3. deploys the `send-push` edge function;
+  4. builds and deploys api → admin → web against that database.
+- **DEV** runs on every push to `main`. The web build is pinned to that run's own api
+  deployment, so later re-aliasing can't mix commits.
+- **UAT** is not a rebuild. Once approved, it points the `uat` hosts at the exact
+  deployments DEV smoke-tested. It shares DEV's database.
+- **PROD** rebuilds (each stage bakes its own Supabase project into the browser bundle) and
+  deploys with `--prod`, which moves the production domains.
+- **DEMO** only ever gets a commit that is already live and smoke-tested in PROD.
+- **`smoke.yml`** runs `scripts/smoke.mjs` after DEV, PROD and DEMO. It checks:
+  - api health plus a data-backed listing;
+  - real page copy on web and console;
+  - that no page was redirected off-host (a Vercel SSO wall would otherwise look like a 200).
 - Runs never cancel each other (`concurrency: deploy-main`). A push made while a release
-  waits for approval queues behind it.
-- `.github/workflows/ci.yml` runs lint, typecheck, api tests and builds on every PR. The
-  `lint-and-build` check is required to merge into `main`.
+  waits for approval queues behind it. To skip a stage, **Reject** its approval; the run
+  ends there.
+- **`ci.yml`** runs lint, typecheck, api tests and builds on every PR. The `lint-and-build`
+  check is required to merge into `main`.
 
 ## Approving a release
 
-GitHub → **Actions** → the **Deploy** run → **Review deployments** → tick `uat` (or
-`production`) → **Approve and deploy**. Check smomo-uat.vercel.app before approving
-production.
+GitHub → **Actions** → the **Deploy** run → **Review deployments** → tick the stage →
+**Approve and deploy**. Check uat.smomo.co.za before approving PROD, and smomo.co.za before
+approving DEMO.
+
+## Database migrations
+
+- Add a new file to `supabase/migrations/` (`supabase migration new <name>`). Never change
+  a schema in the dashboard or SQL editor. That is how the repo and prod drifted apart
+  before.
+- Migrations reach the databases in release order: DEV → PROD → DEMO. They run **before**
+  the new code deploys, so the old code keeps running against the new schema for a moment.
+  Every migration must therefore be backwards compatible: add first, remove in a later
+  release (expand → contract).
+- A failed migration stops that stage before any code deploys.
 
 ## Configuration
 
-GitHub is the only place env values live. Nothing is stored in Vercel: build-time values
-come from the job's environment, and runtime values are passed with `vercel deploy --env`.
-(Server-rendered routes read `process.env` at request time, so build-time inlining alone is
-not enough.)
+GitHub is the only place config lives. Build-time values come from the job's environment.
+Runtime values are passed with `vercel deploy --env`, because server-rendered routes read
+`process.env` at request time.
 
-**Repository secrets**
+**Repository secrets** (shared by every stage)
 
 | Name | What |
 |---|---|
 | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens, scoped to `thabomollos-projects` |
 | `VERCEL_ORG_ID` | team id (`team_…`) |
 | `VERCEL_PROJECT_ID_WEB` / `_API` / `_ADMIN` | project ids (`prj_…`) |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens; must reach both Supabase orgs |
 | `GOOGLE_MAPS_API_KEY` | optional. Without it, address search falls back to Photon |
 
-**Repository variables** (used by CI and DEV/UAT)
+**Per environment** (`dev`, `production`, `demo`; `uat` needs none, since it reuses DEV's deployments)
 
-| Name | Value |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://ltnjiihfgvwtzrmtkclh.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the publishable key (public by design) |
-| `NEXT_PUBLIC_GEOLOCATION_ENABLED` | optional feature flag |
-| `NEXT_PUBLIC_SHOW_RATINGS` | optional feature flag |
+| Name | Kind | Value |
+|---|---|---|
+| `SUPABASE_PROJECT_REF` | variable | the stage's project ref, from the table above |
+| `NEXT_PUBLIC_SUPABASE_URL` | variable | `https://<ref>.supabase.co` (the job checks it matches the ref) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | variable | that project's publishable key (public by design) |
+| `SUPABASE_DB_URL` | secret | **Session pooler** connection string with the DB password (Connect → Session pooler). The direct `db.<ref>` host is IPv6-only and unreachable from GitHub runners |
+| `NEXT_PUBLIC_GEOLOCATION_ENABLED`, `NEXT_PUBLIC_SHOW_RATINGS` | variable | optional feature flags |
 
-The api receives the same Supabase values as `SUPABASE_URL` / `SUPABASE_ANON_KEY`.
+**Repository variables** `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` are set to DEV's values,
+for CI builds only.
 
-**`production` environment variables.** The prod job refuses to run without these:
+**GitHub environments:**
+- `dev`: no rules.
+- `uat`, `production`, `demo`: required reviewer, `main` only.
 
-| Name | Value |
-|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://smomo.vercel.app` |
-| `NEXT_PUBLIC_API_URL` | `https://smomo-api.vercel.app/v1` |
-| `NEXT_PUBLIC_CONSOLE_URL` | `https://smomo-admin.vercel.app` |
+**Vercel:**
+- `smomo.co.za` is added to the team.
+- Production domains: `smomo.co.za` → web, `api.smomo.co.za` → api, `console.smomo.co.za` → admin.
+- Each project's Root Directory is `apps/<name>`.
+- Git integration is disconnected.
+- Deployment Protection → Vercel Authentication is **disabled**.
 
-Set a production-only Supabase value (or any variable above) on the `production` environment
-to override the repo-level one.
-
-**GitHub environments:** `dev` (no rules), `uat` and `production` (required reviewer, `main`
-only).
-
-**Vercel project settings** (each project): Root Directory = `apps/<name>`, Git integration
-disconnected, Deployment Protection → Vercel Authentication **disabled** (otherwise every
-DEV/UAT URL redirects to a Vercel login).
+**Supabase Auth** (per project, Authentication → URL Configuration):
+- Site URL = that stage's web host.
+- Allowed redirect URLs include the stage's web and console hosts.
 
 ## Rollback
 
-- **Instant:** Vercel dashboard → project → Deployments → pick the last good production
-  deployment → **Promote to Production**. Do this per project (web, api, admin) as needed.
-- **Reproducible:** Actions → Deploy → the last good run → **Re-run all jobs**. That rebuilds
-  that commit and goes through the approvals again.
+- **Code, instant:** Vercel → project → Deployments → the last good production deployment →
+  **Promote to Production**. Do this per project as needed. For DEMO, re-alias a previous
+  deployment: `vercel alias set <old-deployment-url> demo.smomo.co.za`.
+- **Code, reproducible:** Actions → Deploy → the last good run → **Re-run all jobs**. That
+  rebuilds that commit and goes through the approvals again.
+- **Database:** migrations don't roll back automatically. Write a new forward migration that
+  undoes the change. PROD and DEMO (Pro plan) have daily backups for real disasters.
 
 ## Run the smoke test yourself
 
 ```
 pnpm exec playwright install chromium   # once
-pnpm smoke --web https://smomo-uat.vercel.app --admin https://smomo-admin-uat.vercel.app \
-           --api https://smomo-api-uat.vercel.app
+pnpm smoke --web https://uat.smomo.co.za --admin https://console.uat.smomo.co.za \
+           --api https://api.uat.smomo.co.za
 ```
 
-## Deferred
+## Known limits
 
-- **One database for every stage.** DEV and UAT use the production Supabase project, so UAT
-  testing touches real data. Next step: a staging Supabase project with the migrations from
-  `supabase/migrations`, then set its URL/key on the `dev` and `uat` environments.
-- **Supabase migrations are applied by hand**, not by this pipeline.
-- **Non-prod web is indexable.** `NEXT_PUBLIC_SITE_URL` differs per stage, but robots/noindex
-  for DEV/UAT is not enforced yet.
+- **DEV/UAT's Supabase project is on a free org** and pauses after about a week without
+  activity. If a DEV deploy fails at "Migrate database", restore the project in the
+  Supabase dashboard and re-run.
+- **Non-prod web is indexable.** robots/noindex for DEV, UAT and DEMO isn't enforced yet.
