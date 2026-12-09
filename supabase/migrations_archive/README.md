@@ -1,3 +1,6 @@
+> **Archived.** These were folded into `supabase/migrations/20261209000000_baseline.sql`
+> and are kept for history only. Nothing applies them any more.
+
 # Migrations
 
 These were written from a live introspection of project `ltnjiihfgvwtzrmtkclh`
