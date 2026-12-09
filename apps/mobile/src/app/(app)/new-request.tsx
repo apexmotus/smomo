@@ -35,7 +35,7 @@ export default function NewRequest() {
   const [mode, setMode] = useState<BookingMode>('mobile');
   const [description, setDescription] = useState('');
   const [asap, setAsap] = useState(true);
-  const [when, setWhen] = useState<Date>(new Date(Date.now() + 60 * 60 * 1000));
+  const [when, setWhen] = useState<Date>(() => new Date(Date.now() + 60 * 60 * 1000));
   const [showPicker, setShowPicker] = useState(false);
   const [budgetMin, setBudgetMin] = useState('');
   const [budgetMax, setBudgetMax] = useState('');

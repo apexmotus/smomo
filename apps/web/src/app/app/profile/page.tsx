@@ -65,7 +65,7 @@ export default function Profile() {
       refresh();
       setTimeout(() => setSaved(false), 2000);
     },
-    onError: (e: any) => setError(e?.message ?? 'Could not save'),
+    onError: (e: Error) => setError(e.message || 'Could not save'),
   });
 
   const uploadAvatar = useMutation({
@@ -74,7 +74,7 @@ export default function Profile() {
       await api.me.updateProfile({ avatar_url: url });
     },
     onSuccess: refresh,
-    onError: (e: any) => setError(e?.message ?? 'Upload failed'),
+    onError: (e: Error) => setError(e.message || 'Upload failed'),
   });
 
   const signOut = async () => {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 
 import { Badge, Button, Card, Container, DownloadIcon, Hairline, Kicker } from '@/components/ui';
 import { APP_DOWNLOAD } from '@/lib/app-download';
@@ -132,9 +133,9 @@ export default function DownloadPage() {
         </div>
         <p className="mt-6 max-w-prose text-sm text-text-faint">
           On iPhone or don&rsquo;t want to sideload? Open{' '}
-          <a href="/" className="text-primary-700 underline">
+          <Link href="/" className="text-primary-700 underline">
             smomo on the web
-          </a>{' '}
+          </Link>{' '}
           and use “Add to Home Screen” — you get the same app experience, no download required.
         </p>
       </Container>
