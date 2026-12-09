@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "packageManager": "pnpm@9.12.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -16,9 +16,11 @@
     "api": "pnpm --filter api start:dev",
     "gen:types": "pnpm --filter @smomo/shared gen:types",
     "lint:emoji": "node scripts/check-no-emoji.mjs",
-    "admin": "pnpm --filter admin dev"
+    "admin": "pnpm --filter admin dev",
+    "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
+    "playwright": "^1.65.2",
     "turbo": "^2.3.3"
   }
 }
