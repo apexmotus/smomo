@@ -12,14 +12,15 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       NEXT_PUBLIC_API_URL: https://api.dev.smomo.co.za/v1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm --filter api test
+      # No api tests here: apps/api/test runs against a live Supabase project and the API
+      # (see its vitest.config.ts), so there is nothing for it to hit on a CI runner.
       - run: pnpm turbo run build --filter=web --filter=admin --filter=api

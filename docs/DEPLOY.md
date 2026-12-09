@@ -39,8 +39,9 @@ ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api.
 - Runs never cancel each other (`concurrency: deploy-main`). A push made while a release
   waits for approval queues behind it. To skip a stage, **Reject** its approval; the run
   ends there.
-- **`ci.yml`** runs lint, typecheck, api tests and builds on every PR. The `lint-and-build`
-  check is required to merge into `main`.
+- **`ci.yml`** runs lint, typecheck and builds on every PR. The api tests in
+  `apps/api/test` are integration tests against a live Supabase project, so they are not
+  run in CI. The `lint-and-build` check is required to merge into `main`.
 
 ## Approving a release
 
