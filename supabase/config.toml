@@ -1,12 +1,11 @@
 # Supabase CLI config for the Smomo project.
 #
-#   supabase link --project-ref ltnjiihfgvwtzrmtkclh
-#   supabase migration list          # compare local files to remote history
-#   supabase db push                 # apply pending migrations
+# supabase/migrations starts from 20261209000000_baseline.sql (production's schema as of
+# 2026-12-09). The pipeline applies new migrations to each stage's database; see
+# docs/DEPLOY.md. Don't change a schema from the dashboard or SQL editor.
 #
-# The 15 migrations that built the current schema live only in the remote
-# history (supabase_migrations.schema_migrations). Run `supabase db pull` once
-# after linking to materialise them locally as a baseline.
+# project_id is the local default (production). The pipeline passes each stage's own
+# database explicitly.
 
 project_id = "ltnjiihfgvwtzrmtkclh"
 
