@@ -21,5 +21,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm --filter api test
+      # No api tests here: apps/api/test runs against a live Supabase project and the API
+      # (see its vitest.config.ts), so there is nothing for it to hit on a CI runner.
       - run: pnpm turbo run build --filter=web --filter=admin --filter=api
