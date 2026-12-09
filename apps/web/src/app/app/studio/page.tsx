@@ -134,7 +134,7 @@ function BecomeProvider({ onDone }: { onDone: () => void }) {
       });
     },
     onSuccess: onDone,
-    onError: (e: any) => setError(e?.message ?? 'Could not save'),
+    onError: (e: Error) => setError(e.message || 'Could not save'),
   });
 
   const toggleCat = (c: ServiceCategory) =>

@@ -173,7 +173,7 @@ function ClientReview({
     mutationFn: () =>
       api.reviews.client({ bookingId, practitionerId, rating, comment: comment.trim() || undefined }),
     onSuccess: onDone,
-    onError: (e: any) => setError(e?.message ?? 'Could not submit review'),
+    onError: (e: Error) => setError(e.message || 'Could not submit review'),
   });
 
   return (
@@ -236,7 +236,7 @@ function PractitionerActions({
   const upload = useMutation({
     mutationFn: (file: File) => uploadImage(consent ? 'portfolio' : 'proof-private', file),
     onSuccess: (url) => setProofUrl(url),
-    onError: (e: any) => setError(e?.message ?? 'Upload failed'),
+    onError: (e: Error) => setError(e.message || 'Upload failed'),
   });
 
   const complete = useMutation({
@@ -248,7 +248,7 @@ function PractitionerActions({
         proofImageUrl: proofUrl!,
       }),
     onSuccess: onDone,
-    onError: (e: any) => setError(e?.message ?? 'Could not complete'),
+    onError: (e: Error) => setError(e.message || 'Could not complete'),
   });
 
   if (status === 'confirmed') {
@@ -359,7 +359,7 @@ function PaymentCard({
       {isClient && payment.status === 'pending' && !payment.marked_paid_at ? (
         <div className="mt-3 space-y-2">
           <p className="text-sm text-text-muted">
-            Pay {formatZar(payment.amount_zar)} via your banking app's PayShap to:
+            Pay {formatZar(payment.amount_zar)} via your banking app&rsquo;s PayShap to:
           </p>
           <p className="text-lg text-primary-700">{payshap ?? '—'}</p>
           <input
@@ -373,7 +373,7 @@ function PaymentCard({
             disabled={markPaid.isPending}
             className="btn btn-primary"
           >
-            I've paid
+            I&rsquo;ve paid
           </button>
         </div>
       ) : null}

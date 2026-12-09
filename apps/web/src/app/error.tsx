@@ -31,6 +31,8 @@ export default function Error({
         >
           Try again
         </button>
+        {/* Full reload on purpose: it resets whatever state broke the tree. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/"
           className="btn btn-outline"

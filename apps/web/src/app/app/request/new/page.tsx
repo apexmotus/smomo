@@ -90,7 +90,7 @@ export default function NewRequest() {
       return res.id;
     },
     onSuccess: (id) => router.push(`/app/request/${id}`),
-    onError: (e: any) => setError(e?.message ?? 'Could not post request'),
+    onError: (e: Error) => setError(e.message || 'Could not post request'),
   });
 
   const next = () => {

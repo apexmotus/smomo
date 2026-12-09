@@ -30,7 +30,7 @@ export default function Portfolio() {
       setCaption('');
       qc.invalidateQueries({ queryKey: ['portfolio'] });
     },
-    onError: (e: any) => setError(e?.message ?? 'Upload failed'),
+    onError: (e: Error) => setError(e.message || 'Upload failed'),
   });
 
   const del = useMutation({

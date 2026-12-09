@@ -1,0 +1,30 @@
+name: Smoke
+
+# Read-only checks against one deployed stage (scripts/smoke.mjs).
+
+on:
+  workflow_call:
+    inputs:
+      web:
+        type: string
+        required: true
+      admin:
+        type: string
+        required: true
+      api:
+        type: string
+        required: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm smoke --web "${{ inputs.web }}" --admin "${{ inputs.admin }}" --api "${{ inputs.api }}"
