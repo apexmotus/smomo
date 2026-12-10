@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
-  BOOKING_MODE_LABEL,
+  CLIENT_BOOKING_MODE_LABEL,
   CATEGORIES,
   categoryLabel,
   formatBudget,
@@ -169,7 +169,7 @@ export default function NewRequest() {
             <div role="radiogroup" aria-label="Where" className="segmented">
               {(['mobile', 'studio'] as BookingMode[]).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>
-                  {BOOKING_MODE_LABEL[m]}
+                  {CLIENT_BOOKING_MODE_LABEL[m]}
                 </button>
               ))}
             </div>
@@ -184,7 +184,7 @@ export default function NewRequest() {
             <p className="mt-2 text-text-muted">All optional, but clearer requests get better offers.</p>
           </div>
           <AddressField
-            label={mode === 'mobile' ? 'Your address or area' : 'Your area'}
+            label={mode === 'mobile' ? 'Your home address' : 'Your area'}
             hint="Search for your address, suburb or town. Pros nearby are matched using it."
             value={place}
             onChange={(p) => {
@@ -248,7 +248,7 @@ export default function NewRequest() {
             {(
               [
                 ['Service', categoryLabel(category), 1],
-                ['Where', BOOKING_MODE_LABEL[mode], 1],
+                ['Where', CLIENT_BOOKING_MODE_LABEL[mode], 1],
                 ['Area', place?.label ?? 'Not given', 2],
                 ['Details', description.trim() || 'Not given', 2],
                 ['Budget', formatBudget(budgetMin ? Number(budgetMin) : null, budgetMax ? Number(budgetMax) : null) ?? 'Open to offers', 2],

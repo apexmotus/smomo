@@ -51,7 +51,7 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/app/request/new" className="btn btn-light">
+            <Link href="/app/request/new" data-tour="post" className="btn btn-light">
               Post a request
             </Link>
             <Link href="/app/discover" className="btn border border-primary-400 text-white hover:bg-primary-900">

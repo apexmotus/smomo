@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import {
-  BOOKING_MODE_LABEL,
+  PRO_BOOKING_MODE_LABEL,
   categoryLabel,
   formatBudget,
   formatTimeAgo,
@@ -126,7 +126,7 @@ export default async function Offers() {
                     </div>
                     <p className="mt-1 text-sm text-text-muted">
                       {joinMeta(
-                        BOOKING_MODE_LABEL[r.booking_mode],
+                        PRO_BOOKING_MODE_LABEL[r.booking_mode],
                         formatWhereAway(r.distance_km, r.city),
                         formatWhen(r.scheduled_at),
                       )}

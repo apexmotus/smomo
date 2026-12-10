@@ -7,13 +7,14 @@ import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SignOutButton } from '@/components/SignOutButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { openTour } from '@/components/tour/Tour';
 import { Container } from '@/components/ui';
 import { useMe } from '@/lib/use-me';
 import { CONSOLE_URL } from '@/lib/env';
 
 /** `external` marks a destination in another app (the console), which Next's <Link>
  *  should not prefetch and which is never highlighted as the current page. */
-type Item = { href: string; label: string; icon: ReactNode; exact?: boolean; external?: boolean };
+type Item = { href: string; label: string; icon: ReactNode; exact?: boolean; external?: boolean; tour?: string };
 
 const svg = (d: ReactNode) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -75,13 +76,13 @@ function NavLink({
 }) {
   if (item.external) {
     return (
-      <a href={item.href} className={className}>
+      <a href={item.href} className={className} data-tour={item.tour}>
         {children}
       </a>
     );
   }
   return (
-    <Link href={item.href} aria-current={current ? 'page' : undefined} className={className}>
+    <Link href={item.href} aria-current={current ? 'page' : undefined} className={className} data-tour={item.tour}>
       {children}
     </Link>
   );
@@ -100,12 +101,12 @@ export function AppNav() {
    * a client who is not a pro yet, because it is also the "become a pro" onboarding.
    */
   const items: Item[] = [
-    { href: '/app', label: 'Home', icon: ICONS.home, exact: true },
-    { href: '/app/discover', label: 'Discover', icon: ICONS.discover },
-    { href: '/app/chats', label: 'Chats', icon: ICONS.chats },
+    { href: '/app', label: 'Home', icon: ICONS.home, exact: true, tour: 'home' },
+    { href: '/app/discover', label: 'Discover', icon: ICONS.discover, tour: 'discover' },
+    { href: '/app/chats', label: 'Chats', icon: ICONS.chats, tour: 'chats' },
     ...(isPractitioner
-      ? [{ href: CONSOLE_URL, label: 'Console', icon: ICONS.studio, external: true }]
-      : [{ href: '/app/studio', label: 'Become a pro', icon: ICONS.studio }]),
+      ? [{ href: CONSOLE_URL, label: 'Console', icon: ICONS.studio, external: true, tour: 'studio' }]
+      : [{ href: '/app/studio', label: 'Become a pro', icon: ICONS.studio, tour: 'studio' }]),
     ...(isAdmin && !isPractitioner
       ? [{ href: `${CONSOLE_URL}/platform`, label: 'Admin', icon: ICONS.admin, external: true }]
       : []),
@@ -115,7 +116,6 @@ export function AppNav() {
   const isActive = (it: Item) =>
     it.external ? false : it.exact ? pathname === it.href : pathname.startsWith(it.href);
 
-  // Mobile tab bar: the most-used destinations only, profile last.
   // Mobile tab bar: the most-used destinations only, profile last. Built by filtering the
   // list above rather than looking items up by href, which broke whenever one moved.
   const mobileItems: Item[] = [
@@ -123,7 +123,7 @@ export function AppNav() {
     items[1],
     items.find((i) => i.href === '/app/chats')!,
     items.find((i) => i.external || i.href === '/app/studio')!,
-    { href: '/app/profile', label: 'Profile', icon: ICONS.profile },
+    { href: '/app/profile', label: 'Profile', icon: ICONS.profile, tour: 'profile' },
   ].filter(Boolean);
 
   return (
@@ -148,13 +148,22 @@ export function AppNav() {
             </nav>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/app/request/new" className="btn btn-primary hidden lg:inline-flex">
+            <Link href="/app/request/new" data-tour="post" className="btn btn-primary hidden lg:inline-flex">
               Post a request
             </Link>
+            <button
+              type="button"
+              onClick={openTour}
+              data-tour="help"
+              className="inline-flex h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-text-muted hover:bg-primary-100 hover:text-text"
+            >
+              Help
+            </button>
             <ThemeToggle />
             <Link
               href="/app/profile"
               aria-label="Profile"
+              data-tour="profile"
               aria-current={pathname.startsWith('/app/profile') ? 'page' : undefined}
               className="hidden h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-text-muted hover:bg-primary-100 md:inline-flex"
             >

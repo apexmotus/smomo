@@ -68,6 +68,10 @@ export default function ProviderProfile() {
           ? ` · travels up to ${practitioner.travel_radius_km} km`
           : ''}
       </p>
+      <p className="text-sm text-text-muted">
+        For everyone’s safety, profiles never show a street address or phone number. Contact
+        details are shared once you book.
+      </p>
 
       <div className="flex flex-wrap gap-2">
         {categories.map((c) => (

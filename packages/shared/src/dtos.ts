@@ -36,6 +36,19 @@ export type MeProfile = Profile & {
   phone: string | null;
   whatsapp_number: string | null;
   home_address: string | null;
+  /** ISO 3166-1 alpha-2, e.g. "ZA". Null until the person sets it on Profile. */
+  nationality: string | null;
+};
+
+/**
+ * What the signed-in person has given as ID, without the number itself: the number is
+ * only ever written, never sent back, so a leaked session cannot read it off /me.
+ */
+export type MeIdentity = {
+  id_type: Enums<'id_type'>;
+  /** The last 3 characters, so the person can see which number is on file. */
+  id_last3: string;
+  verification_status: Enums<'verification_status'>;
 };
 
 export type MePractitioner = PractitionerProfile & {
@@ -51,6 +64,8 @@ export type Me = {
   profile: MeProfile | null;
   practitioner: MePractitioner | null;
   subscription: Subscription | null;
+  /** Null when the person has not given an ID or passport number (both are optional). */
+  identity: MeIdentity | null;
 };
 
 /**
@@ -168,7 +183,11 @@ export type PublicProvider = {
   rating: number | null;
   rating_count: number;
   jobs_done: number;
-  base_address: string | null;
+  /**
+   * The town the pro works in, never the street address: this shape is public and
+   * indexed. Null when the pro has not set a town.
+   */
+  area: string | null;
   avatar_url: string | null;
   instagram: string | null;
   facebook: string | null;
