@@ -33,12 +33,14 @@ export default async function Studio() {
   }
 
   const supabase = await createClient();
-  const [{ data: pp }, { data: cats }, { data: socials }, { data: decisions }] = await Promise.all([
+  const [{ data: pp }, { data: base }, { data: cats }, { data: socials }, { data: decisions }] = await Promise.all([
     supabase
       .from('practitioner_profiles')
-      .select('business_name, bio, service_mode, travel_radius_km, years_experience, requires_deposit, deposit_percentage, base_address, city, is_online, verification_status, verified_at')
+      .select('business_name, bio, service_mode, travel_radius_km, years_experience, requires_deposit, deposit_percentage, city, is_online, verification_status, verified_at')
       .eq('id', user.id)
       .maybeSingle(),
+    // The base address is only readable through this function, by its owner or an admin.
+    supabase.rpc('practitioner_bases', { p_ids: [user.id] }).maybeSingle(),
     supabase.from('practitioner_categories').select('category').eq('practitioner_id', user.id),
     supabase.from('practitioner_socials').select('platform, handle').eq('practitioner_id', user.id),
     supabase
@@ -112,7 +114,7 @@ export default async function Studio() {
         />
 
         <BaseAndStatus
-          baseAddress={pp.base_address ?? ''}
+          baseAddress={(base as { base_address: string | null } | null)?.base_address ?? ''}
           city={pp.city ?? ''}
           isOnline={!!pp.is_online}
           verified={verified}

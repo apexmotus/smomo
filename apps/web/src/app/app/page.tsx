@@ -1,11 +1,13 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { categoryLabel, formatBudget, formatWhen, formatZar, timeLeft } from '@smomo/shared';
 
+import { ClientFeedback } from '@/components/ClientFeedback';
 import { ArrowUpRight, Badge, EmptyState, Kicker, Skeleton, Sparkle } from '@/components/ui';
 import { api } from '@/lib/api';
 import { categoryImage } from '@/lib/catalog';
@@ -27,6 +29,11 @@ export default function Dashboard() {
   const me = useMe();
   const requests = useQuery({ queryKey: ['my-requests'], queryFn: () => api.requests.mine() });
   const bookings = useQuery({ queryKey: ['my-bookings'], queryFn: () => api.bookings.mine('client') });
+  const feedbackDue = useQuery({ queryKey: ['feedback-due'], queryFn: () => api.bookings.feedbackDue() });
+  const qc = useQueryClient();
+  // "Not now" hides a card for this visit only; it comes back next time until it's answered.
+  const [snoozed, setSnoozed] = useState<string[]>([]);
+  const due = (feedbackDue.data ?? []).filter((f) => !snoozed.includes(f.booking_id));
 
   const firstName = me.data?.profile?.first_name ?? me.data?.profile?.full_name?.split(' ')[0] ?? null;
   const openRequests = (requests.data ?? []).filter((r) => r.status === 'open');
@@ -76,9 +83,35 @@ export default function Dashboard() {
         </Link>
       </section>
 
+      {/* The day after an appointment: how did it go? */}
+      {due.length ? (
+        <section aria-label="How did it go?" className="grid gap-5 lg:grid-cols-2">
+          {due.slice(0, 2).map((f) => (
+            <ClientFeedback
+              key={f.booking_id}
+              bookingId={f.booking_id}
+              practitionerId={f.practitioner_id}
+              title={`How did it go with ${f.practitioner_name ?? 'your pro'}?`}
+              intro={`${categoryLabel(f.category)}, ${formatWhen(f.appointment_at)}. Your review helps other clients choose.`}
+              lookImageUrl={f.look_image_url}
+              onDone={() => {
+                qc.invalidateQueries({ queryKey: ['feedback-due'] });
+                qc.invalidateQueries({ queryKey: ['my-bookings'] });
+              }}
+              extraAction={
+                <button type="button" className="btn btn-outline" onClick={() => setSnoozed((s) => [...s, f.booking_id])}>
+                  Not now
+                </button>
+              }
+            />
+          ))}
+        </section>
+      ) : null}
+
+      {/* min-w-0 on the sections: grid items otherwise grow to fit a long booking line and push the page wider than a phone. */}
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Requests */}
-        <section className="rounded-[32px] bg-card p-6 sm:p-8" aria-labelledby="reqs">
+        <section className="min-w-0 rounded-[32px] bg-card p-6 sm:p-8" aria-labelledby="reqs">
           <div className="flex items-center justify-between">
             <div>
               <Kicker>Requests</Kicker>
@@ -127,7 +160,7 @@ export default function Dashboard() {
         </section>
 
         {/* Bookings */}
-        <section className="rounded-[32px] bg-card p-6 sm:p-8" aria-labelledby="bks">
+        <section className="min-w-0 rounded-[32px] bg-card p-6 sm:p-8" aria-labelledby="bks">
           <Kicker>Bookings</Kicker>
           <h2 id="bks" className="mt-2 text-3xl">Your bookings</h2>
           <div className="mt-5 flex flex-col gap-2">

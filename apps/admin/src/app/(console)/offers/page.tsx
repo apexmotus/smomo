@@ -9,6 +9,7 @@ import {
   formatWhereAway,
   formatZar,
   joinMeta,
+  needLabel,
   timeLeft,
   type FeedRequest,
 } from '@smomo/shared';
@@ -132,6 +133,15 @@ export default async function Offers() {
                       )}
                     </p>
                     {r.description ? <p className="mt-2 text-sm">{r.description}</p> : null}
+                    {r.needs?.length || r.needs_note ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs text-text-muted">Asks for:</span>
+                        {(r.needs ?? []).map((n) => (
+                          <Tag key={n}>{needLabel(n)}</Tag>
+                        ))}
+                        {r.needs_note ? <span className="text-xs text-text-muted">{r.needs_note}</span> : null}
+                      </div>
+                    ) : null}
                     <p className="mt-2 text-xs text-text-muted">
                       {r.client_name ?? 'Client'}
                       {formatBudget(r.budget_min, r.budget_max)
@@ -140,7 +150,7 @@ export default async function Offers() {
                     </p>
                   </div>
                   {!r.has_offered ? (
-                    <SendOfferForm requestId={r.request_id} suggested={r.budget_max ?? r.budget_min ?? null} />
+                    <SendOfferForm requestId={r.request_id} suggested={r.budget_max ?? r.budget_min ?? null} needs={r.needs ?? []} />
                   ) : null}
                 </div>
               </div>

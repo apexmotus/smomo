@@ -16,6 +16,7 @@ import {
 
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ChatPanel } from '@/components/ChatPanel';
+import { ClientFeedback } from '@/components/ClientFeedback';
 import { Badge, Card, StarIcon } from '@/components/ui';
 import { api } from '@/lib/api';
 import { createClient } from '@/lib/supabase/client';
@@ -92,7 +93,7 @@ export default function BookingDetail() {
       ) : null}
 
       {isClient && booking.status === 'completed' && !clientReviewDone ? (
-        <ClientReview
+        <ClientFeedback
           bookingId={id}
           practitionerId={booking.practitioner_id}
           onDone={refetch}
@@ -154,62 +155,6 @@ function CancelBooking({
     >
       {cancel.isPending ? 'Cancelling…' : 'Cancel booking'}
     </button>
-  );
-}
-
-function ClientReview({
-  bookingId,
-  practitionerId,
-  onDone,
-}: {
-  bookingId: string;
-  practitionerId: string;
-  onDone: () => void;
-}) {
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
-  const [error, setError] = useState<string>();
-
-  const submit = useMutation({
-    mutationFn: () =>
-      api.reviews.client({ bookingId, practitionerId, rating, comment: comment.trim() || undefined }),
-    onSuccess: onDone,
-    onError: (e: Error) => setError(e.message || 'Could not submit review'),
-  });
-
-  return (
-    <Card className="space-y-3">
-      <p className="font-medium">Leave a review</p>
-      <p className="text-sm text-text-muted">How was your experience with this provider?</p>
-      <div className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => setRating(n)}
-            aria-label={`${n} star${n === 1 ? '' : 's'}`}
-            aria-pressed={n <= rating}
-            className={`p-1 ${n <= rating ? 'text-star' : 'text-text-faint'}`}
-          >
-            <StarIcon size={30} />
-          </button>
-        ))}
-      </div>
-      <input
-        placeholder="Tell others about your experience (optional)"
-        className="input w-full"
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
-      />
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      <button
-        onClick={() => submit.mutate()}
-        disabled={submit.isPending}
-        className="btn btn-primary w-full"
-      >
-        {submit.isPending ? 'Submitting…' : 'Submit review'}
-      </button>
-    </Card>
   );
 }
 

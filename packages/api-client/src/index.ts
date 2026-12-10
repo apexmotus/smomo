@@ -1,6 +1,7 @@
 import type {
   AddPortfolioItemInput,
   BookingDetail,
+  FeedbackDue,
   BookingRequest,
   BookingWithParties,
   CancelBookingInput,
@@ -107,6 +108,8 @@ export function createApiClient(opts: ApiClientOptions) {
       mine: () => req<BookingRequest[]>('GET', '/requests/mine'),
       get: (id: string) => req<RequestWithOffers>('GET', `/requests/${id}`),
       cancel: (id: string) => req<void>('POST', `/requests/${id}/cancel`),
+      /** How many pros can see the request right now. */
+      reach: (id: string) => req<{ pros: number }>('GET', `/requests/${id}/reach`),
     },
 
     offers: {
@@ -122,6 +125,8 @@ export function createApiClient(opts: ApiClientOptions) {
       mine: (role: 'client' | 'practitioner') =>
         req<BookingWithParties[]>('GET', '/bookings', { query: { role } }),
       get: (id: string) => req<BookingDetail>('GET', `/bookings/${id}`),
+      /** Finished appointments still waiting for the client's review, from the day after. */
+      feedbackDue: () => req<FeedbackDue[]>('GET', '/bookings/feedback-due'),
       start: (id: string) => req<void>('POST', `/bookings/${id}/start`),
       complete: (id: string, input: CompleteBookingInput) =>
         req<void>('POST', `/bookings/${id}/complete`, { body: input }),
