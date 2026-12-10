@@ -16,11 +16,17 @@ class MeController {
   async get(@Db() db: SupaClient, @CurrentUser() user: RequestUser) {
     // profile_contact / practitioner_payout are row-secured to self, so these
     // only ever return the caller's own details.
-    const [prof, contact] = await Promise.all([
+    const [prof, contact, ident] = await Promise.all([
       db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
       db
         .from('profile_contact')
-        .select('phone, whatsapp_number, home_address')
+        .select('phone, whatsapp_number, home_address, nationality')
+        .eq('user_id', user.id)
+        .maybeSingle(),
+      // The number is read only to cut it down to its last 3 characters; it never leaves here whole.
+      db
+        .from('user_identity')
+        .select('id_type, id_number, verification_status')
         .eq('user_id', user.id)
         .maybeSingle(),
     ]);
@@ -69,10 +75,19 @@ class MeController {
           phone: contact.data?.phone ?? null,
           whatsapp_number: contact.data?.whatsapp_number ?? null,
           home_address: contact.data?.home_address ?? null,
+          nationality: contact.data?.nationality ?? null,
         }
       : null;
 
-    return { profile: merged, practitioner, subscription };
+    const identity = ident.data
+      ? {
+          id_type: ident.data.id_type,
+          id_last3: ident.data.id_number.slice(-3),
+          verification_status: ident.data.verification_status,
+        }
+      : null;
+
+    return { profile: merged, practitioner, subscription, identity };
   }
 
   /**
@@ -88,18 +103,24 @@ class MeController {
     @CurrentUser() user: RequestUser,
     @Body(new ZodValidationPipe(zUpdateProfile)) input: UpdateProfileInput,
   ) {
-    const { phone, whatsapp_number, home_address, ...profileFields } = input;
+    const { phone, whatsapp_number, home_address, nationality, ...profileFields } = input;
 
     if (Object.keys(profileFields).length > 0) {
       const { error } = await db.from('profiles').update(profileFields).eq('id', user.id);
       if (error) throw error;
     }
 
-    if (phone !== undefined || whatsapp_number !== undefined || home_address !== undefined) {
+    if (
+      phone !== undefined ||
+      whatsapp_number !== undefined ||
+      home_address !== undefined ||
+      nationality !== undefined
+    ) {
       const { error } = await db.rpc('set_profile_contact', {
         p_phone: phone ?? null,
         p_whatsapp_number: whatsapp_number ?? null,
         p_home_address: home_address ?? null,
+        p_nationality: nationality ?? null,
       });
       if (error) throw error;
     }

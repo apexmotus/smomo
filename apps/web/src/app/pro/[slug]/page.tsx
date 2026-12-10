@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const cats = p.categories
     .map((c) => CATEGORY_LABEL[CATEGORY_SLUGS[c]])
     .join(", ");
-  const where = p.base_address ? ` in ${p.base_address}` : "";
+  const where = p.area ? ` in ${p.area}` : "";
   return {
     title: `${p.business_name ?? "Provider"} — ${cats}${where}`,
     description:
@@ -63,12 +63,12 @@ export default async function ProviderPage({ params }: Params) {
     name: p.business_name ?? "Provider",
     description: p.bio ?? undefined,
     image: p.portfolio.map((x) => x.image_url).slice(0, 5),
-    address: p.base_address
+    address: p.area
       ? {
           "@type": "PostalAddress",
-          addressLocality: p.base_address,
-          ...(detectCountry(p.base_address)
-            ? { addressCountry: detectCountry(p.base_address) }
+          addressLocality: p.area,
+          ...(detectCountry(p.area)
+            ? { addressCountry: detectCountry(p.area) }
             : {}),
         }
       : undefined,
@@ -135,14 +135,14 @@ export default async function ProviderPage({ params }: Params) {
                   <span className="tnum">{p.jobs_done} jobs done</span>
                 </>
               ) : null}
-              {p.base_address ? (
+              {p.area ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Icon
                     icon={faLocationDot}
                     size={13}
                     className="text-accent"
                   />{" "}
-                  {p.base_address}
+                  {p.area}
                 </span>
               ) : null}
             </div>
@@ -171,6 +171,11 @@ export default async function ProviderPage({ params }: Params) {
             </div>
             <p className="text-sm text-primary-300">
               Free to request. You&apos;ll get a price before you commit.
+            </p>
+            <p className="text-sm text-primary-300">
+              For everyone&apos;s safety, this page shows only the area a pro
+              works in, never a street address or phone number. Contact
+              details are shared once you book.
             </p>
           </div>
         </div>

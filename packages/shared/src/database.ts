@@ -651,6 +651,7 @@ export type Database = {
       profile_contact: {
         Row: {
           home_address: string | null
+          nationality: string | null
           phone: string | null
           updated_at: string
           user_id: string
@@ -658,6 +659,7 @@ export type Database = {
         }
         Insert: {
           home_address?: string | null
+          nationality?: string | null
           phone?: string | null
           updated_at?: string
           user_id: string
@@ -665,6 +667,7 @@ export type Database = {
         }
         Update: {
           home_address?: string | null
+          nationality?: string | null
           phone?: string | null
           updated_at?: string
           user_id?: string
@@ -1039,6 +1042,7 @@ export type Database = {
           bio: string | null
           business_name: string | null
           categories: Database["public"]["Enums"]["service_category"][] | null
+          city: string | null
           created_at: string | null
           deposit_percentage: number | null
           full_name: string | null
@@ -1222,6 +1226,7 @@ export type Database = {
       set_profile_contact: {
         Args: {
           p_home_address?: string
+          p_nationality?: string
           p_phone?: string
           p_whatsapp_number?: string
         }

@@ -6,7 +6,8 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import {
-  BOOKING_MODE_LABEL,
+  CLIENT_BOOKING_MODE_LABEL,
+  PRO_BOOKING_MODE_LABEL,
   categoryLabel,
   formatWhen,
   formatZar,
@@ -74,7 +75,7 @@ export default function BookingDetail() {
         </div>
         <div className="mt-3 space-y-1 border-t border-border pt-3 text-sm text-text-muted">
           <p>When: {formatWhen(booking.scheduled_at)}</p>
-          <p>Where: {BOOKING_MODE_LABEL[booking.booking_mode]}</p>
+          <p>Where: {(isClient ? CLIENT_BOOKING_MODE_LABEL : PRO_BOOKING_MODE_LABEL)[booking.booking_mode]}</p>
           {booking.address ? <p>Address: {booking.address}</p> : null}
           <p>Agreed price: {formatZar(booking.final_price_zar)}</p>
         </div>

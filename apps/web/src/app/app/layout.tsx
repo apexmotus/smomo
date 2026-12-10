@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 
 import { AppNav } from '@/components/AppNav';
 import { QueryProvider } from '@/components/QueryProvider';
+import { Tour } from '@/components/tour/Tour';
 import { Container } from '@/components/ui';
 import { createClient } from '@/lib/supabase/server';
 
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <QueryProvider>
       <AppNav />
       <Container className="pb-28 pt-6 md:pb-16 md:pt-8">{children}</Container>
+      <Tour />
     </QueryProvider>
   );
 }

@@ -37,7 +37,7 @@ function cityFromSlug(slug: string): string {
 const LIST_SELECT = 'id, slug, business_name, categories, rating, rating_count, jobs_done, avatar_url, min_price';
 
 const DETAIL_SELECT =
-  'id, slug, business_name, bio, categories, service_mode, rating, rating_count, jobs_done, base_address, avatar_url, socials';
+  'id, slug, business_name, bio, categories, service_mode, rating, rating_count, jobs_done, city, avatar_url, socials';
 
 /** The jsonb `socials` object -> the flat handles the public DTO exposes. */
 function socialsOf(raw: unknown): SocialHandles {
@@ -118,7 +118,9 @@ class PublicController {
       rating: pp.rating,
       rating_count: pp.rating_count ?? 0,
       jobs_done: pp.jobs_done ?? 0,
-      base_address: pp.base_address,
+      // The town only. base_address can be a street address (the manual address form
+      // writes one), and this response is public and indexed.
+      area: pp.city ?? null,
       avatar_url: (pp as any).avatar_url ?? null,
       instagram: socials.instagram ?? null,
       facebook: socials.facebook ?? null,

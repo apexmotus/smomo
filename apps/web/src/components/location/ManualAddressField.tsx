@@ -1,13 +1,16 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 import {
   COUNTRIES,
   COUNTRY_LIST,
+  GAUTENG_PLACES,
   addressErrors,
   emptyAddress,
+  findGautengPlace,
   formatAddress,
+  gautengContext,
   isAddressComplete,
   isCityKnown,
   type CountryCode,
@@ -41,16 +44,30 @@ export function ManualAddressField({ label, hint, value, onChange, error, initia
   const id = useId();
   const [addr, setAddr] = useState<StructuredAddress>(() => emptyAddress());
   const [touched, setTouched] = useState<Partial<Record<keyof StructuredAddress, boolean>>>({});
+  // The city and province a Gauteng suburb filled in, so picking another suburb can replace
+  // them, while a city the person typed themselves is never overwritten.
+  const filled = useRef<{ city: string; subdivision: string } | null>(null);
   const country = COUNTRIES[addr.country];
   const fieldErrors = addressErrors(addr);
+  const suggestGauteng = addr.country === 'ZA';
 
   /** Apply one field, then re-publish the whole address upward. */
   const set = <K extends keyof StructuredAddress>(key: K, v: StructuredAddress[K]) => {
     // Changing country invalidates a subdivision that belonged to the old one.
-    const next: StructuredAddress =
+    let next: StructuredAddress =
       key === 'country'
         ? { ...addr, country: v as CountryCode, subdivision: '' }
         : { ...addr, [key]: v };
+
+    // A suburb on the Gauteng list fills in its town and the province.
+    const place = key === 'suburb' && next.country === 'ZA' ? findGautengPlace(String(v)) : undefined;
+    if (place) {
+      const ours = (field: 'city' | 'subdivision') => !next[field].trim() || next[field] === filled.current?.[field];
+      if (ours('city') && ours('subdivision')) {
+        next = { ...next, city: place.town, subdivision: 'Gauteng' };
+        filled.current = { city: place.town, subdivision: 'Gauteng' };
+      }
+    }
     setAddr(next);
 
     const text = formatAddress(next);
@@ -141,10 +158,19 @@ export function ManualAddressField({ label, hint, value, onChange, error, initia
               value={addr.suburb}
               placeholder="Rosebank"
               autoComplete="address-level3"
+              list={suggestGauteng ? `${id}-suburbs` : undefined}
               aria-invalid={errFor('suburb') ? true : undefined}
               onChange={(e) => set('suburb', e.target.value)}
               onBlur={() => blur('suburb')}
             />
+            {/* Gauteng suggestions. Any other suburb can still be typed. */}
+            {suggestGauteng ? (
+              <datalist id={`${id}-suburbs`}>
+                {GAUTENG_PLACES.map((p) => (
+                  <option key={`${p.town}:${p.name}`} value={p.name} label={gautengContext(p)} />
+                ))}
+              </datalist>
+            ) : null}
             {errFor('suburb') ? (
               <span className="text-sm text-danger" role="alert">
                 {errFor('suburb')}

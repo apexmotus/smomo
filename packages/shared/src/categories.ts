@@ -41,3 +41,15 @@ export const BOOKING_MODE_LABEL: Record<BookingMode, string> = {
   studio: 'At their studio',
   mobile: 'They come to me',
 };
+
+/** The same choice in the client's words, for the screens a client books from. */
+export const CLIENT_BOOKING_MODE_LABEL: Record<BookingMode, string> = {
+  studio: 'At the pro’s studio',
+  mobile: 'At my home',
+};
+
+/** The same choice in the pro's words, for the screens a pro reads a request or booking on. */
+export const PRO_BOOKING_MODE_LABEL: Record<BookingMode, string> = {
+  studio: 'At your studio',
+  mobile: 'At the client’s home',
+};

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { CATEGORIES, type BookingMode, type ServiceCategory } from '@smomo/shared';
+import { CATEGORIES, CLIENT_BOOKING_MODE_LABEL, type BookingMode, type ServiceCategory } from '@smomo/shared';
 
 import { DiscoverProviderCard } from '@/components/DiscoverProviderCard';
 import { EmptyState, Skeleton } from '@/components/ui';
@@ -16,8 +16,8 @@ import { useLocation } from '@/lib/use-location';
 
 const MODES: { value: 'all' | BookingMode; label: string }[] = [
   { value: 'all', label: 'Any' },
-  { value: 'mobile', label: 'They come to me' },
-  { value: 'studio', label: 'At their studio' },
+  { value: 'mobile', label: CLIENT_BOOKING_MODE_LABEL.mobile },
+  { value: 'studio', label: CLIENT_BOOKING_MODE_LABEL.studio },
 ];
 
 export default function Discover() {

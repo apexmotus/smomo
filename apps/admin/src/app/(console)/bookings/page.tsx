@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import {
-  BOOKING_MODE_LABEL,
+  PRO_BOOKING_MODE_LABEL,
   categoryLabel,
   formatWhen,
   formatZar,
@@ -136,7 +136,7 @@ export default async function Bookings({
                     <td>
                       {categoryLabel(b.category)}
                       <span className="mt-0.5 block text-xs text-text-muted">
-                        {BOOKING_MODE_LABEL[b.booking_mode]}
+                        {PRO_BOOKING_MODE_LABEL[b.booking_mode]}
                       </span>
                     </td>
                     <td className="max-w-[20rem]">

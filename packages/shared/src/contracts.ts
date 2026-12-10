@@ -113,6 +113,8 @@ export const zUpdateProfile = z.object({
   whatsapp_number: z.string().max(20).nullable().optional(),
   home_address: z.string().max(300).nullable().optional(),
   avatar_url: z.string().url().nullable().optional(),
+  /** ISO 3166-1 alpha-2, e.g. "ZA". */
+  nationality: z.string().regex(/^[A-Z]{2}$/, 'Choose a nationality').optional(),
 });
 export type UpdateProfileInput = z.infer<typeof zUpdateProfile>;
 
