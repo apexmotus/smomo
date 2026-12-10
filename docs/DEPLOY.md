@@ -8,11 +8,12 @@ push to main ─▶ DEV (auto) ─▶ smoke ─▶ DEMO (approval) ─▶ smoke 
 |---|---|---|---|---|---|
 | DEV | dev.smomo.co.za | api.dev.smomo.co.za | console.dev.smomo.co.za | `quuhukesyyqkerbjtmpw` (free org) | no |
 | DEMO | demo.smomo.co.za | api.demo.smomo.co.za | console.demo.smomo.co.za | `qsowyldkuyrlwwhmkskk` (free org) | **yes, shown to clients** |
-| PROD | smomo.co.za | api.smomo.co.za | console.smomo.co.za | `ltnjiihfgvwtzrmtkclh` (apex-products, Pro) | **yes, top priority** |
+| PROD | www.smomo.co.za (smomo.co.za redirects) | smomo-api.vercel.app | admin.smomo.co.za | `ltnjiihfgvwtzrmtkclh` (apex-products, Pro) | **yes, top priority** |
 
-Every stage runs on the same three Vercel projects (`smomo` = web, `smomo-api`, and the admin
-project), all from the same commit. Only the hosts and the database differ. The mobile app
-ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api.
+Every stage runs on the same three Vercel projects (`smomo` = web, `smomo-api`,
+`smomo-admin`) in the `apex-dev-3eb17e33` team, all from the same commit. Only the hosts and the database differ. The mobile app
+ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api at
+`smomo-api.vercel.app`, so that host must keep pointing at production.
 
 ## How it works
 
@@ -70,7 +71,7 @@ Runtime values are passed with `vercel deploy --env`, because server-rendered ro
 
 | Name | What |
 |---|---|
-| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens, scoped to the team that owns the projects |
+| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens, scoped to `apex-dev-3eb17e33` |
 | `VERCEL_ORG_ID` | team id (`team_…`) |
 | `VERCEL_PROJECT_ID_WEB` / `_API` / `_ADMIN` | project ids (`prj_…`) |
 | `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens; must reach both Supabase orgs |
@@ -94,8 +95,11 @@ for CI builds only.
 - `demo`, `production`: required reviewer, `main` only.
 
 **Vercel:**
-- `smomo.co.za` is added to the team.
-- Production domains: `smomo.co.za` → web, `api.smomo.co.za` → api, `console.smomo.co.za` → admin.
+- Team `apex-dev-3eb17e33` owns `smomo.co.za` (DNS at GoDaddy).
+- Production domains: `smomo.co.za` + `www.smomo.co.za` → web, `admin.smomo.co.za` → admin.
+  The api's production host is `smomo-api.vercel.app`.
+- DEV/DEMO hosts (`dev`, `api.dev`, `console.dev`, `demo`, `api.demo`, `console.demo`) are
+  CNAME records at GoDaddy pointing to `cname.vercel-dns.com`.
 - Each project's Root Directory is `apps/<name>`.
 - Git integration is disconnected.
 - Deployment Protection → Vercel Authentication is **disabled**.
