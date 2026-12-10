@@ -48,7 +48,7 @@ export default async function Verification({
   const base = supabase
     .from('practitioner_profiles')
     .select(
-      'id, business_name, city, base_address, service_mode, verification_status, verified_at, created_at, years_experience',
+      'id, business_name, city, service_mode, verification_status, verified_at, created_at, years_experience',
     )
     .order('created_at', { ascending: true });
 
@@ -62,7 +62,7 @@ export default async function Verification({
 
   // Three small lookups rather than an embedded select, so a missing row in any one of
   // them cannot drop a practitioner out of the queue entirely.
-  const [{ data: people }, { data: identities }, { data: cats }] = await Promise.all([
+  const [{ data: people }, { data: identities }, { data: cats }, { data: bases }] = await Promise.all([
     ids.length
       ? supabase.from('profiles').select('id, full_name, created_at').in('id', ids)
       : Promise.resolve({ data: [] as { id: string; full_name: string | null; created_at: string }[] }),
@@ -75,9 +75,14 @@ export default async function Verification({
     ids.length
       ? supabase.from('practitioner_categories').select('practitioner_id, category').in('practitioner_id', ids)
       : Promise.resolve({ data: [] as { practitioner_id: string; category: string }[] }),
+    // Admin-only through this function; the base address isn't readable from the table.
+    ids.length
+      ? supabase.rpc('practitioner_bases', { p_ids: ids })
+      : Promise.resolve({ data: [] as { id: string; base_address: string | null }[] }),
   ]);
 
   const personById = new Map((people ?? []).map((p) => [p.id, p]));
+  const baseById = new Map(((bases ?? []) as { id: string; base_address: string | null }[]).map((b) => [b.id, b.base_address]));
   const identityById = new Map((identities ?? []).map((i) => [i.user_id, i]));
   const catsById = new Map<string, string[]>();
   for (const c of cats ?? []) {
@@ -184,7 +189,7 @@ export default async function Verification({
                         )}
                       </td>
                       <td className="max-w-[16rem]">
-                        <span className="block truncate">{p.city ?? p.base_address ?? '—'}</span>
+                        <span className="block truncate">{p.city ?? baseById.get(p.id) ?? '—'}</span>
                         <span className="text-xs text-text-muted">{p.service_mode}</span>
                       </td>
                       <td className="whitespace-nowrap text-text-muted">

@@ -143,17 +143,7 @@ class PublicController {
     @Param('city') city: string,
     @Query(new ZodValidationPipe(zPagination)) page: { limit: number; offset: number },
   ): Promise<Paginated<PublicProviderListItem>> {
-    const { data, count, error } = await db
-      .from('practitioner_directory')
-      .select(LIST_SELECT, { count: 'exact' })
-      .eq('verification_status', 'verified')
-      .ilike('base_address', `%${cityFromSlug(city)}%`)
-      .order('rating', { ascending: false, nullsFirst: false })
-      .range(page.offset, page.offset + page.limit - 1);
-    // Without this a database failure renders as "no providers in this city"
-    // rather than an error — these are the public SEO pages.
-    if (error) throw error;
-    return { items: (data ?? []).map(toListItem), total: count ?? 0, limit: page.limit, offset: page.offset };
+    return this.inCity(db, city, null, page);
   }
 
   @Get(':category/:city')
@@ -165,18 +155,30 @@ class PublicController {
   ): Promise<Paginated<PublicProviderListItem>> {
     const cat = SLUG_TO_CATEGORY[category];
     if (!cat) throw new NotFoundException('Unknown category');
-    const { data, count, error } = await db
-      .from('practitioner_directory')
-      .select(LIST_SELECT, { count: 'exact' })
-      .eq('verification_status', 'verified')
-      .contains('categories', [cat])
-      .ilike('base_address', `%${cityFromSlug(city)}%`)
-      .order('rating', { ascending: false, nullsFirst: false })
-      .range(page.offset, page.offset + page.limit - 1);
+    return this.inCity(db, city, cat, page);
+  }
+
+  /**
+   * A city page. The match is on the pro's base address, which is no longer readable from
+   * here, so the database applies it (public_providers_in_city) and returns listing columns only.
+   */
+  private async inCity(
+    db: SupaClient,
+    city: string,
+    category: Enums<'service_category'> | null,
+    page: { limit: number; offset: number },
+  ): Promise<Paginated<PublicProviderListItem>> {
+    const { data, error } = await db.rpc('public_providers_in_city', {
+      p_city: cityFromSlug(city),
+      p_category: category ?? undefined,
+      p_limit: page.limit,
+      p_offset: page.offset,
+    });
     // Without this a database failure renders as "no providers in this city"
     // rather than an error — these are the public SEO pages.
     if (error) throw error;
-    return { items: (data ?? []).map(toListItem), total: count ?? 0, limit: page.limit, offset: page.offset };
+    const rows = data ?? [];
+    return { items: rows.map(toListItem), total: Number(rows[0]?.total ?? 0), limit: page.limit, offset: page.offset };
   }
 
   @Get(':category')
