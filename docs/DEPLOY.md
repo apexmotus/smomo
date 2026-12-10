@@ -74,7 +74,7 @@ Runtime values are passed with `vercel deploy --env`, because server-rendered ro
 | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens, scoped to `apex-dev-3eb17e33` |
 | `VERCEL_ORG_ID` | team id (`team_…`) |
 | `VERCEL_PROJECT_ID_WEB` / `_API` / `_ADMIN` | project ids (`prj_…`) |
-| `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens; must reach both Supabase orgs |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens; must reach both Supabase orgs. Migrations use it too (`supabase link` + `db push --linked`), so no database password is stored |
 | `GOOGLE_MAPS_API_KEY` | optional. Without it, address search falls back to Photon |
 
 **Per environment** (`dev`, `demo`, `production`)
@@ -84,7 +84,6 @@ Runtime values are passed with `vercel deploy --env`, because server-rendered ro
 | `SUPABASE_PROJECT_REF` | variable | the stage's project ref, from the table above |
 | `NEXT_PUBLIC_SUPABASE_URL` | variable | `https://<ref>.supabase.co` (the job checks it matches the ref) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | variable | that project's publishable key (public by design) |
-| `SUPABASE_DB_URL` | secret | **Session pooler** connection string with the DB password (Connect → Session pooler). The direct `db.<ref>` host is IPv6-only and unreachable from GitHub runners |
 | `NEXT_PUBLIC_GEOLOCATION_ENABLED`, `NEXT_PUBLIC_SHOW_RATINGS` | variable | optional feature flags |
 
 **Repository variables** `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` are set to DEV's values,

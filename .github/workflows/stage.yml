@@ -49,7 +49,6 @@ jobs:
       TARGET: ${{ inputs.vercel-target }}
       # Environment-level: each stage has its own Supabase project.
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
@@ -61,7 +60,7 @@ jobs:
       # Supabase value would otherwise ship a stage pointed at the wrong database.
       - name: Check stage config
         run: |
-          for v in VERCEL_TOKEN VERCEL_ORG_ID SUPABASE_PROJECT_REF SUPABASE_DB_URL SUPABASE_ACCESS_TOKEN NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+          for v in VERCEL_TOKEN VERCEL_ORG_ID SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
             [ -n "${!v}" ] || { echo "::error::$v is not set for the '${{ inputs.environment }}' environment (see docs/DEPLOY.md)"; exit 1; }
           done
           case "$NEXT_PUBLIC_SUPABASE_URL" in
@@ -75,15 +74,18 @@ jobs:
           node-version: 22
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.121.0
       - run: npm i -g vercel@latest
 
       # Before the code that needs it. Migrations must be backwards compatible with the
       # code still running (expand first, contract in a later release).
-      # SUPABASE_DB_URL must be the Session pooler string: runners have no IPv6, and the
-      # direct db.<ref>.supabase.co host is IPv6-only.
+      # Linking signs in with the access token as a temporary login role and connects through
+      # the IPv4 pooler, so no database password is stored here (runners have no IPv6, and
+      # the direct db.<ref>.supabase.co host is IPv6-only).
       - name: Migrate database
-        run: supabase db push --db-url "$SUPABASE_DB_URL"
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --linked --yes
 
       - name: Deploy edge functions
         run: supabase functions deploy send-push --project-ref "$SUPABASE_PROJECT_REF" --use-api
