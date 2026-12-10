@@ -23,6 +23,7 @@ export async function sendOffer(formData: FormData): Promise<ActionResult> {
   const requestId = String(formData.get('requestId') ?? '');
   const price = Number(formData.get('price') ?? NaN);
   const message = String(formData.get('message') ?? '').trim();
+  const needsMet = formData.getAll('needsMet').map(String);
 
   if (!requestId) return { ok: false, error: 'No request was selected.' };
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Enter a price above zero.' };
@@ -32,6 +33,7 @@ export async function sendOffer(formData: FormData): Promise<ActionResult> {
     p_request_id: requestId,
     p_price: price,
     p_message: message || null,
+    p_needs_met: needsMet,
   });
 
   if (error) {

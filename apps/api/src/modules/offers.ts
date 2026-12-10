@@ -17,6 +17,7 @@ class OffersController {
       p_request_id: input.requestId,
       p_price: input.price,
       p_message: input.message ?? null,
+      p_needs_met: input.needsMet ?? [],
     });
     if (error) throw error;
     return { id: data as string };

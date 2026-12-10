@@ -4,6 +4,7 @@ export * from './categories';
 export * from './countries';
 export * from './nationalities';
 export * from './gauteng';
+export * from './needs';
 export * from './address';
 export * from './format';
 export * from './saId';
