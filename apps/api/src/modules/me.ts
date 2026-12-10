@@ -10,6 +10,9 @@ import { CurrentUser, Db, RequireRegistered, type RequestUser } from '../auth/de
 import type { Db as SupaClient } from '../supabase/supabase.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 
+const PP_COLUMNS =
+  'id, slug, business_name, bio, years_experience, service_mode, travel_radius_km, is_online, requires_deposit, deposit_percentage, verification_status, verified_at, rating, rating_count, jobs_done, city, created_at, updated_at';
+
 @Controller('me')
 class MeController {
   @Get()
@@ -35,8 +38,11 @@ class MeController {
     let practitioner: any = null;
     let subscription: any = null;
     if (profile?.is_practitioner) {
-      const [pp, sub, payout, cats, socials] = await Promise.all([
-        db.from('practitioner_profiles').select('*').eq('id', user.id).maybeSingle(),
+      const [pp, base, sub, payout, cats, socials] = await Promise.all([
+        // Every column but the base, which is not readable directly (migration
+        // 20261210000100); the pro's own base comes from practitioner_bases().
+        db.from('practitioner_profiles').select(PP_COLUMNS).eq('id', user.id).maybeSingle(),
+        db.rpc('practitioner_bases', { p_ids: [user.id] }).maybeSingle(),
         db.from('subscriptions').select('*').eq('practitioner_id', user.id).maybeSingle(),
         db
           .from('practitioner_payout')
@@ -57,6 +63,9 @@ class MeController {
       practitioner = pp.data
         ? {
             ...pp.data,
+            base_address: base.data?.base_address ?? null,
+            base_lat: base.data?.base_lat ?? null,
+            base_lng: base.data?.base_lng ?? null,
             payshap_proxy: payout.data?.payshap_proxy ?? null,
             categories: (cats.data ?? []).map((c) => c.category),
             instagram: handles.instagram ?? null,

@@ -1036,9 +1036,6 @@ export type Database = {
       practitioner_directory: {
         Row: {
           avatar_url: string | null
-          base_address: string | null
-          base_lat: number | null
-          base_lng: number | null
           bio: string | null
           business_name: string | null
           categories: Database["public"]["Enums"]["service_category"][] | null
@@ -1175,6 +1172,35 @@ export type Database = {
           p_years_experience?: number
         }
         Returns: undefined
+      }
+      practitioner_bases: {
+        Args: { p_ids: string[] }
+        Returns: {
+          base_address: string
+          base_lat: number
+          base_lng: number
+          id: string
+        }[]
+      }
+      public_providers_in_city: {
+        Args: {
+          p_category?: Database["public"]["Enums"]["service_category"]
+          p_city: string
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: {
+          avatar_url: string
+          business_name: string
+          categories: Database["public"]["Enums"]["service_category"][]
+          id: string
+          jobs_done: number
+          min_price: number
+          rating: number
+          rating_count: number
+          slug: string
+          total: number
+        }[]
       }
       search_providers: {
         Args: {

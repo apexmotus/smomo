@@ -98,6 +98,7 @@ export type ProviderCard = {
   min_price: number | null;
   /** Null when either side has no coordinates — match was by city. Hide distance then. */
   distance_km: number | null;
+  /** Always null: a pro's exact position is private (migration 20261210000100). */
   lat: number | null;
   lng: number | null;
 };
