@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { DM_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { config } from '@fortawesome/fontawesome-svg-core';
 import '@fortawesome/fontawesome-svg-core/styles.css';
 
@@ -15,9 +15,11 @@ import { grotesk } from '@/lib/fonts';
 // App Router SSR pass doesn't flash oversized icons before hydration.
 config.autoAddCss = false;
 
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+// Self-hosted (packages/ui-tokens/fonts), not next/font/google: that downloads the font from
+// Google during every build, and one failed download fails the release.
+const dmSans = localFont({
+  src: '../../../../packages/ui-tokens/fonts/dm-sans-latin-wght.woff2',
+  weight: '400 700',
   variable: '--font-dmsans',
 });
 
