@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { REQUEST_NEED_KEYS } from './needs';
+
 /* ----------------------------- Enums ----------------------------- */
 export const zServiceCategory = z.enum([
   'beautician',
@@ -11,6 +13,7 @@ export const zServiceCategory = z.enum([
 export const zBookingMode = z.enum(['studio', 'mobile']);
 export const zServiceMode = z.enum(['studio', 'mobile', 'both']);
 export const zIdType = z.enum(['sa_id', 'passport']);
+export const zRequestNeed = z.enum(REQUEST_NEED_KEYS);
 
 /* ----------------------------- Discovery ----------------------------- */
 /**
@@ -54,6 +57,9 @@ export const zCreateRequest = z
     targetPractitionerId: z.string().uuid().nullable().optional(),
     consent: z.boolean().default(false),
     expiresMinutes: z.number().int().positive().max(1440).default(30),
+    /** Optional. What the client wants from the appointment, never a condition they have. */
+    needs: z.array(zRequestNeed).max(REQUEST_NEED_KEYS.length).optional(),
+    needsNote: z.string().trim().max(300).nullable().optional(),
   })
   .refine((v) => (v.lat != null && v.lng != null) || !!v.city?.trim(), {
     path: ['city'],
@@ -66,6 +72,8 @@ export const zMakeOffer = z.object({
   requestId: z.string().uuid(),
   price: z.number().positive(),
   message: z.string().max(500).optional(),
+  /** Which of the request's needs this offer meets. The database checks they were asked for. */
+  needsMet: z.array(zRequestNeed).max(REQUEST_NEED_KEYS.length).optional(),
 });
 export type MakeOfferInput = z.infer<typeof zMakeOffer>;
 
@@ -101,6 +109,8 @@ export const zClientReview = z.object({
   practitionerId: z.string().uuid(),
   rating: z.number().int().min(1).max(5),
   comment: z.string().max(500).optional(),
+  /** "Was this the look?" Optional. */
+  lookMatch: z.enum(['yes', 'close', 'no']).optional(),
 });
 export type ClientReviewInput = z.infer<typeof zClientReview>;
 

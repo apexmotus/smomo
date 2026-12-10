@@ -32,6 +32,8 @@ export type Database = {
           lat: number | null
           lng: number | null
           location: string | null
+          needs: string[]
+          needs_note: string | null
           scheduled_at: string | null
           status: Database["public"]["Enums"]["request_status"]
           target_practitioner_id: string | null
@@ -53,6 +55,8 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           location?: string
+          needs?: string[]
+          needs_note?: string | null
           scheduled_at?: string | null
           status?: Database["public"]["Enums"]["request_status"]
           target_practitioner_id?: string | null
@@ -74,6 +78,8 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           location?: string
+          needs?: string[]
+          needs_note?: string | null
           scheduled_at?: string | null
           status?: Database["public"]["Enums"]["request_status"]
           target_practitioner_id?: string | null
@@ -798,6 +804,7 @@ export type Database = {
           created_at: string
           id: string
           message: string | null
+          needs_met: string[]
           offered_price_zar: number
           practitioner_id: string
           request_id: string
@@ -807,6 +814,7 @@ export type Database = {
           created_at?: string
           id?: string
           message?: string | null
+          needs_met?: string[]
           offered_price_zar: number
           practitioner_id: string
           request_id: string
@@ -816,6 +824,7 @@ export type Database = {
           created_at?: string
           id?: string
           message?: string | null
+          needs_met?: string[]
           offered_price_zar?: number
           practitioner_id?: string
           request_id?: string
@@ -845,6 +854,7 @@ export type Database = {
           created_at: string
           direction: Database["public"]["Enums"]["review_direction"]
           id: string
+          look_match: string | null
           proof_image_url: string | null
           rating: number
           reviewee_id: string
@@ -856,6 +866,7 @@ export type Database = {
           created_at?: string
           direction: Database["public"]["Enums"]["review_direction"]
           id?: string
+          look_match?: string | null
           proof_image_url?: string | null
           rating: number
           reviewee_id: string
@@ -867,6 +878,7 @@ export type Database = {
           created_at?: string
           direction?: Database["public"]["Enums"]["review_direction"]
           id?: string
+          look_match?: string | null
           proof_image_url?: string | null
           rating?: number
           reviewee_id?: string
@@ -1103,6 +1115,8 @@ export type Database = {
           p_consent?: boolean
           p_description?: string
           p_expires_minutes?: number
+          p_needs?: string[]
+          p_needs_note?: string
           p_image_url?: string
           p_lat?: number
           p_lng?: number
@@ -1127,6 +1141,8 @@ export type Database = {
           distance_km: number
           expires_at: string
           has_offered: boolean
+          needs: string[]
+          needs_note: string
           image_url: string
           request_id: string
           scheduled_at: string
@@ -1134,7 +1150,12 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       make_offer: {
-        Args: { p_message?: string; p_price: number; p_request_id: string }
+        Args: {
+          p_message?: string
+          p_needs_met?: string[]
+          p_price: number
+          p_request_id: string
+        }
         Returns: string
       }
       mark_payment_paid: {
@@ -1202,6 +1223,7 @@ export type Database = {
           total: number
         }[]
       }
+      request_reach: { Args: { p_request_id: string }; Returns: number }
       search_providers: {
         Args: {
           p_category?: Database["public"]["Enums"]["service_category"]

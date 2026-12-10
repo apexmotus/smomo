@@ -9,9 +9,12 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CLIENT_BOOKING_MODE_LABEL,
   CATEGORIES,
+  REQUEST_NEEDS,
   categoryLabel,
   formatBudget,
+  needLabel,
   type BookingMode,
+  type RequestNeed,
   type ServiceCategory,
 } from '@smomo/shared';
 
@@ -35,6 +38,8 @@ export default function NewRequest() {
   const [description, setDescription] = useState('');
   const [budgetMin, setBudgetMin] = useState('');
   const [budgetMax, setBudgetMax] = useState('');
+  const [needs, setNeeds] = useState<RequestNeed[]>([]);
+  const [needsNote, setNeedsNote] = useState('');
   const [consent, setConsent] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string>();
@@ -86,6 +91,8 @@ export default function NewRequest() {
         targetPractitionerId: target,
         consent,
         expiresMinutes: 30,
+        needs,
+        needsNote: needsNote.trim() || null,
       });
       return res.id;
     },
@@ -233,6 +240,37 @@ export default function NewRequest() {
               </label>
             )}
           </div>
+          {/* Optional. Worded as what the client wants, never as a condition they have. */}
+          <fieldset className="field">
+            <legend className="font-medium text-text">
+              Anything pros should know? <span className="font-normal text-text-muted">(optional)</span>
+            </legend>
+            <p className="text-sm text-text-muted">SMOMO pros cater to these. Each offer shows which ones the pro can do.</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {REQUEST_NEEDS.map((n) => {
+                const on = needs.includes(n.key);
+                return (
+                  <button
+                    key={n.key}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setNeeds((cur) => (on ? cur.filter((k) => k !== n.key) : [...cur, n.key]))}
+                    className={`rounded-full border px-4 py-2 text-sm transition-colors ${on ? 'border-primary bg-primary-100 font-medium text-primary-700' : 'border-border bg-card hover:border-primary-300'}`}
+                  >
+                    {n.label}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              className="input mt-2"
+              value={needsNote}
+              maxLength={300}
+              onChange={(e) => setNeedsNote(e.target.value)}
+              placeholder="Anything else, e.g. a brand that works for you"
+              aria-label="Anything else pros should know (optional)"
+            />
+          </fieldset>
         </>
       ) : null}
 
@@ -252,6 +290,7 @@ export default function NewRequest() {
                 ['Area', place?.label ?? 'Not given', 2],
                 ['Details', description.trim() || 'Not given', 2],
                 ['Budget', formatBudget(budgetMin ? Number(budgetMin) : null, budgetMax ? Number(budgetMax) : null) ?? 'Open to offers', 2],
+                ['Needs', [...needs.map(needLabel), needsNote.trim()].filter(Boolean).join(' · ') || 'None', 2],
                 ['Photo', file ? file.name : 'None', 2],
               ] as const
             ).map(([k, v, s]) => (

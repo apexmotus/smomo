@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react';
 
+import { needLabel } from '@smomo/shared';
+
 import { sendOffer } from '@/app/(console)/offers/actions';
 
 /**
@@ -14,13 +16,17 @@ import { sendOffer } from '@/app/(console)/offers/actions';
 export function SendOfferForm({
   requestId,
   suggested,
+  needs = [],
 }: {
   requestId: string;
   suggested: number | null;
+  /** What the client asked for. The pro ticks the ones this offer meets. */
+  needs?: string[];
 }) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState(suggested != null ? String(suggested) : '');
   const [message, setMessage] = useState('');
+  const [met, setMet] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
@@ -38,6 +44,7 @@ export function SendOfferForm({
     data.set('requestId', requestId);
     data.set('price', price);
     data.set('message', message);
+    for (const n of met) data.append('needsMet', n);
     startTransition(async () => {
       const result = await sendOffer(data);
       if (result.ok) setOpen(false);
@@ -68,6 +75,23 @@ export function SendOfferForm({
           />
         </label>
       </div>
+      {needs.length ? (
+        <fieldset className="field">
+          <legend className="text-xs font-medium text-text">The client asked for these. Tick the ones this offer includes:</legend>
+          <div className="flex flex-col gap-1">
+            {needs.map((n) => (
+              <label key={n} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={met.includes(n)}
+                  onChange={(e) => setMet((cur) => (e.target.checked ? [...cur, n] : cur.filter((x) => x !== n)))}
+                />
+                {needLabel(n)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       {error ? (
         <p className="text-xs text-danger" role="alert">
           {error}
