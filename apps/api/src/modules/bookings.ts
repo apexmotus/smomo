@@ -20,6 +20,7 @@ import {
   type CancelBookingInput,
   type ClientReviewInput,
   type CompleteBookingInput,
+  type FeedbackDue,
   type MarkPaidInput,
   type VerifyPaymentInput,
 } from '@smomo/shared';
@@ -51,6 +52,54 @@ class BookingsController {
       .order('created_at', { ascending: false });
     if (error) throw error;
     return (data ?? []) as unknown as BookingWithParties[];
+  }
+
+  /**
+   * The caller's finished appointments they haven't reviewed, from the day after each one
+   * (South African time). Declared before `:id` so the path isn't read as a booking id.
+   */
+  @Get('feedback-due')
+  async feedbackDue(@Db() db: SupaClient, @CurrentUser() user: RequestUser): Promise<FeedbackDue[]> {
+    const { data: done, error } = await db
+      .from('bookings')
+      .select('id, practitioner_id, request_id, category, scheduled_at, completed_at')
+      .eq('client_id', user.id)
+      .eq('status', 'completed')
+      .order('completed_at', { ascending: false })
+      .limit(20);
+    if (error) throw error;
+    if (!done?.length) return [];
+
+    const ids = done.map((b) => b.id);
+    const requestIds = done.map((b) => b.request_id).filter((r): r is string => !!r);
+    const [reviewed, pros, requests] = await Promise.all([
+      db.from('reviews').select('booking_id').eq('reviewer_id', user.id).eq('direction', 'c2p').in('booking_id', ids),
+      db.from('practitioner_profiles').select('id, business_name').in('id', [...new Set(done.map((b) => b.practitioner_id))]),
+      requestIds.length
+        ? db.from('booking_requests').select('id, image_url').in('id', requestIds)
+        : Promise.resolve({ data: [] as { id: string; image_url: string | null }[], error: null }),
+    ]);
+    for (const r of [reviewed, pros, requests]) if (r.error) throw r.error;
+
+    const reviewedIds = new Set((reviewed.data ?? []).map((r) => r.booking_id));
+    const nameById = new Map((pros.data ?? []).map((p) => [p.id, p.business_name]));
+    const imageById = new Map((requests.data ?? []).map((r) => [r.id, r.image_url]));
+    // Calendar days in South Africa, so "the day after" means after midnight there.
+    const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' });
+    const today = day(new Date());
+
+    return done
+      .filter((b) => !reviewedIds.has(b.id))
+      .map((b) => ({ b, at: b.scheduled_at ?? b.completed_at }))
+      .filter((x): x is { b: typeof x.b; at: string } => !!x.at && day(new Date(x.at)) < today)
+      .map(({ b, at }) => ({
+        booking_id: b.id,
+        practitioner_id: b.practitioner_id,
+        practitioner_name: nameById.get(b.practitioner_id) ?? null,
+        category: b.category,
+        appointment_at: at,
+        look_image_url: (b.request_id && imageById.get(b.request_id)) || null,
+      }));
   }
 
   @Get(':id')
@@ -203,6 +252,7 @@ class ReviewsController {
       direction: 'c2p',
       rating: input.rating,
       comment: input.comment,
+      look_match: input.lookMatch ?? null,
     });
     if (error) throw error;
     return { ok: true };

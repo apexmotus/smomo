@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Module, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Module, NotFoundException, Param, Post } from '@nestjs/common';
 
 import {
   zCreateRequest,
@@ -33,6 +33,8 @@ class RequestsController {
       p_target: input.targetPractitionerId ?? null,
       p_consent: input.consent,
       p_expires_minutes: input.expiresMinutes,
+      p_needs: input.needs ?? [],
+      p_needs_note: input.needsNote ?? undefined,
     });
     if (error) throw error;
     return { id: data as string };
@@ -77,6 +79,17 @@ class RequestsController {
     })) as unknown as OfferWithProvider[];
 
     return { request: reqRes.data ?? null, offers: merged };
+  }
+
+  /** How many pros can see this request right now, by the same rule as their feed. Own requests only. */
+  @Get(':id/reach')
+  async reach(@Db() db: SupaClient, @Param('id') id: string): Promise<{ pros: number }> {
+    const { data, error } = await db.rpc('request_reach', { p_request_id: id });
+    if (error) {
+      if (error.code === 'P0001') throw new NotFoundException('Request not found');
+      throw error;
+    }
+    return { pros: data ?? 0 };
   }
 
   @RequireRegistered()

@@ -98,6 +98,7 @@ export type ProviderCard = {
   min_price: number | null;
   /** Null when either side has no coordinates — match was by city. Hide distance then. */
   distance_km: number | null;
+  /** Always null: a pro's exact position is private (migration 20261210000100). */
   lat: number | null;
   lng: number | null;
 };
@@ -137,6 +138,21 @@ export type BookingWithParties = Booking & {
   practitioner: PartyProfile | null;
 };
 
+/**
+ * A finished appointment the client hasn't reviewed yet, from the day after it. Drives the
+ * "How did it go?" card on Home.
+ */
+export type FeedbackDue = {
+  booking_id: string;
+  practitioner_id: string;
+  practitioner_name: string | null;
+  category: Enums<'service_category'>;
+  /** When the appointment was: the booked time, or when it was completed if it had none. */
+  appointment_at: string;
+  /** The reference photo from the request, when there was one: the look to ask about. */
+  look_image_url: string | null;
+};
+
 export type BookingDetail = {
   booking: BookingWithParties;
   payments: Payment[];
@@ -170,6 +186,9 @@ export type FeedRequest = {
   distance_km: number | null;
   has_offered: boolean;
   created_at: string;
+  /** Optional needs the client asked for (keys of REQUEST_NEEDS). */
+  needs: string[];
+  needs_note: string | null;
 };
 
 /** Public (unauthenticated) SEO shapes. */
