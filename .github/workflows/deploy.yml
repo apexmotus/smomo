@@ -1,7 +1,6 @@
 name: Deploy
 
-# push to main ─▶ DEV (auto) ─▶ smoke ─▶ UAT (approval, alias flip) ─▶ PROD (approval) ─▶ smoke
-#                                                                         └─▶ DEMO (approval) ─▶ smoke
+# push to main ─▶ DEV (auto) ─▶ smoke ─▶ DEMO (approval) ─▶ smoke ─▶ PROD (approval) ─▶ smoke
 # Every deploy goes through here; the Vercel Git integration must stay disconnected.
 # See docs/DEPLOY.md.
 
@@ -11,7 +10,7 @@ on:
   workflow_dispatch:
 
 # Never cancel: a new push must queue behind a release that is waiting for approval,
-# not re-alias DEV/UAT underneath it.
+# not re-deploy DEV underneath it.
 concurrency:
   group: deploy-main
   cancel-in-progress: false
@@ -35,52 +34,11 @@ jobs:
       admin: https://console.dev.smomo.co.za
       api: https://api.dev.smomo.co.za
 
-  # Not a rebuild: UAT serves the exact deployments DEV just smoke-tested, on the same
-  # (dev) database.
-  uat:
-    needs: [dev, smoke-dev]
-    runs-on: ubuntu-latest
-    environment:
-      name: uat
-      url: https://uat.smomo.co.za
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_SCOPE: thabomollos-projects
-      API_URL: ${{ needs.dev.outputs.api-url }}
-      ADMIN_URL: ${{ needs.dev.outputs.admin-url }}
-      WEB_URL: ${{ needs.dev.outputs.web-url }}
-    steps:
-      - run: npm i -g vercel@latest
-      - name: Point UAT hosts at the DEV deployments
-        run: |
-          vercel alias set "$API_URL" api.uat.smomo.co.za --scope="$VERCEL_SCOPE" --token="$VERCEL_TOKEN"
-          vercel alias set "$ADMIN_URL" console.uat.smomo.co.za --scope="$VERCEL_SCOPE" --token="$VERCEL_TOKEN"
-          vercel alias set "$WEB_URL" uat.smomo.co.za --scope="$VERCEL_SCOPE" --token="$VERCEL_TOKEN"
-
-  # Rebuilds, because each stage bakes its own Supabase project and URLs into the browser
-  # bundle.
-  prod:
-    needs: uat
-    uses: ./.github/workflows/stage.yml
-    secrets: inherit
-    with:
-      environment: production
-      vercel-target: production
-      web-host: smomo.co.za
-      api-host: api.smomo.co.za
-      console-host: console.smomo.co.za
-
-  smoke-prod:
-    needs: prod
-    uses: ./.github/workflows/smoke.yml
-    with:
-      web: https://smomo.co.za
-      admin: https://console.smomo.co.za
-      api: https://api.smomo.co.za
-
-  # Demo only ever gets a commit that is already live and smoke-tested in production.
+  # Rebuilds rather than re-aliasing DEV, because each stage bakes its own Supabase project
+  # into the browser bundle. Demo's database has prod's schema, so its migration step is
+  # the rehearsal for prod's.
   demo:
-    needs: smoke-prod
+    needs: smoke-dev
     uses: ./.github/workflows/stage.yml
     secrets: inherit
     with:
@@ -97,3 +55,22 @@ jobs:
       web: https://demo.smomo.co.za
       admin: https://console.demo.smomo.co.za
       api: https://api.demo.smomo.co.za
+
+  prod:
+    needs: smoke-demo
+    uses: ./.github/workflows/stage.yml
+    secrets: inherit
+    with:
+      environment: production
+      vercel-target: production
+      web-host: smomo.co.za
+      api-host: api.smomo.co.za
+      console-host: console.smomo.co.za
+
+  smoke-prod:
+    needs: prod
+    uses: ./.github/workflows/smoke.yml
+    with:
+      web: https://smomo.co.za
+      admin: https://console.smomo.co.za
+      api: https://api.smomo.co.za

@@ -1,6 +1,6 @@
 name: Stage
 
-# One stage of the release (dev, production or demo): migrate that stage's database, then
+# One stage of the release (dev, demo or production): migrate that stage's database, then
 # build and deploy api -> admin -> web against it. Called from deploy.yml; the GitHub
 # environment named here supplies the stage's Supabase config and holds its approval rule.
 
@@ -111,7 +111,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       # Outside production, web is pinned to this run's immutable api deployment rather than
-      # the stage's api host, so a UAT re-alias keeps web and api from the same commit.
+      # the stage's api host, so re-aliasing a stage keeps web and api from the same commit.
       - name: Deploy web
         id: web
         env:
