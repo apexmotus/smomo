@@ -1,15 +1,14 @@
 # Deploying SMOMO
 
 ```
-push to main ─▶ DEV (auto) ─▶ smoke ─▶ UAT (approval) ─▶ PROD (approval) ─▶ smoke ─▶ DEMO (approval) ─▶ smoke
+push to main ─▶ DEV (auto) ─▶ smoke ─▶ DEMO (approval) ─▶ smoke ─▶ PROD (approval) ─▶ smoke
 ```
 
 | Stage | Web | API | Console (admin) | Supabase project | Must stay stable? |
 |---|---|---|---|---|---|
 | DEV | dev.smomo.co.za | api.dev.smomo.co.za | console.dev.smomo.co.za | `quuhukesyyqkerbjtmpw` (free org) | no |
-| UAT | uat.smomo.co.za | api.uat.smomo.co.za | console.uat.smomo.co.za | same as DEV | no |
+| DEMO | demo.smomo.co.za | api.demo.smomo.co.za | console.demo.smomo.co.za | `qsowyldkuyrlwwhmkskk` (free org) | **yes, shown to clients** |
 | PROD | smomo.co.za | api.smomo.co.za | console.smomo.co.za | `ltnjiihfgvwtzrmtkclh` (apex-products, Pro) | **yes, top priority** |
-| DEMO | demo.smomo.co.za | api.demo.smomo.co.za | console.demo.smomo.co.za | `ruldcuzyqzclpwlmgkck` (apex-products, Pro) | **yes, shown to clients** |
 
 Every stage runs on the same three Vercel projects (`smomo` = web, `smomo-api`, and the admin
 project), all from the same commit. Only the hosts and the database differ. The mobile app
@@ -20,19 +19,19 @@ ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api.
 - **GitHub Actions owns every deploy** through the Vercel CLI. The Vercel Git integration
   must stay **disconnected** on all three projects, or Vercel deploys to production on every
   push and skips the gates.
-- **`stage.yml`** is one stage (DEV, PROD or DEMO). It:
+- **`stage.yml`** is one stage (DEV, DEMO or PROD). It:
   1. checks the stage is fully configured;
   2. migrates that stage's database (`supabase db push`);
   3. deploys the `send-push` edge function;
   4. builds and deploys api → admin → web against that database.
-- **DEV** runs on every push to `main`. The web build is pinned to that run's own api
-  deployment, so later re-aliasing can't mix commits.
-- **UAT** is not a rebuild. Once approved, it points the `uat` hosts at the exact
-  deployments DEV smoke-tested. It shares DEV's database.
-- **PROD** rebuilds (each stage bakes its own Supabase project into the browser bundle) and
-  deploys with `--prod`, which moves the production domains.
-- **DEMO** only ever gets a commit that is already live and smoke-tested in PROD.
-- **`smoke.yml`** runs `scripts/smoke.mjs` after DEV, PROD and DEMO. It checks:
+- **DEV** runs on every push to `main`. Outside PROD the web build is pinned to that run's
+  own api deployment, so later re-aliasing can't mix commits.
+- **DEMO** runs once approved, only for a commit DEV has smoke-tested. It rebuilds (each
+  stage bakes its own Supabase project into the browser bundle) against its own database.
+  That database has PROD's schema, so DEMO's migration step is the rehearsal for PROD's.
+- **PROD** runs once approved, only for a commit DEMO has smoke-tested, and deploys with
+  `--prod`, which moves the production domains.
+- **`smoke.yml`** runs `scripts/smoke.mjs` after every stage. It checks:
   - api health plus a data-backed listing;
   - real page copy on web and console;
   - that no page was redirected off-host (a Vercel SSO wall would otherwise look like a 200).
@@ -46,15 +45,16 @@ ships through EAS (`apps/mobile/eas.json`) and talks to the PROD api.
 ## Approving a release
 
 GitHub → **Actions** → the **Deploy** run → **Review deployments** → tick the stage →
-**Approve and deploy**. Check uat.smomo.co.za before approving PROD, and smomo.co.za before
-approving DEMO.
+**Approve and deploy**. Check dev.smomo.co.za before approving DEMO, and demo.smomo.co.za
+before approving PROD. Approving DEMO puts the commit in front of clients, so only approve
+what you'd be happy to demo.
 
 ## Database migrations
 
 - Add a new file to `supabase/migrations/` (`supabase migration new <name>`). Never change
   a schema in the dashboard or SQL editor. That is how the repo and prod drifted apart
   before.
-- Migrations reach the databases in release order: DEV → PROD → DEMO. They run **before**
+- Migrations reach the databases in release order: DEV → DEMO → PROD. They run **before**
   the new code deploys, so the old code keeps running against the new schema for a moment.
   Every migration must therefore be backwards compatible: add first, remove in a later
   release (expand → contract).
@@ -70,13 +70,13 @@ Runtime values are passed with `vercel deploy --env`, because server-rendered ro
 
 | Name | What |
 |---|---|
-| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens, scoped to `thabomollos-projects` |
+| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens, scoped to the team that owns the projects |
 | `VERCEL_ORG_ID` | team id (`team_…`) |
 | `VERCEL_PROJECT_ID_WEB` / `_API` / `_ADMIN` | project ids (`prj_…`) |
 | `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens; must reach both Supabase orgs |
 | `GOOGLE_MAPS_API_KEY` | optional. Without it, address search falls back to Photon |
 
-**Per environment** (`dev`, `production`, `demo`; `uat` needs none, since it reuses DEV's deployments)
+**Per environment** (`dev`, `demo`, `production`)
 
 | Name | Kind | Value |
 |---|---|---|
@@ -91,7 +91,7 @@ for CI builds only.
 
 **GitHub environments:**
 - `dev`: no rules.
-- `uat`, `production`, `demo`: required reviewer, `main` only.
+- `demo`, `production`: required reviewer, `main` only.
 
 **Vercel:**
 - `smomo.co.za` is added to the team.
@@ -108,23 +108,24 @@ for CI builds only.
 
 - **Code, instant:** Vercel → project → Deployments → the last good production deployment →
   **Promote to Production**. Do this per project as needed. For DEMO, re-alias a previous
-  deployment: `vercel alias set <old-deployment-url> demo.smomo.co.za`.
+  deployment per project, e.g. `vercel alias set <old-deployment-url> demo.smomo.co.za`.
 - **Code, reproducible:** Actions → Deploy → the last good run → **Re-run all jobs**. That
   rebuilds that commit and goes through the approvals again.
 - **Database:** migrations don't roll back automatically. Write a new forward migration that
-  undoes the change. PROD and DEMO (Pro plan) have daily backups for real disasters.
+  undoes the change. PROD (Pro plan) has daily backups for real disasters. DEV and DEMO (free) have none.
 
 ## Run the smoke test yourself
 
 ```
 pnpm exec playwright install chromium   # once
-pnpm smoke --web https://uat.smomo.co.za --admin https://console.uat.smomo.co.za \
-           --api https://api.uat.smomo.co.za
+pnpm smoke --web https://demo.smomo.co.za --admin https://console.demo.smomo.co.za \
+           --api https://api.demo.smomo.co.za
 ```
 
 ## Known limits
 
-- **DEV/UAT's Supabase project is on a free org** and pauses after about a week without
-  activity. If a DEV deploy fails at "Migrate database", restore the project in the
-  Supabase dashboard and re-run.
-- **Non-prod web is indexable.** robots/noindex for DEV, UAT and DEMO isn't enforced yet.
+- **DEV's and DEMO's Supabase projects are on a free org** and pause after about a week
+  without activity. A paused DEMO is down in front of clients, so open it (or restore it in
+  the Supabase dashboard) before a demo. If a deploy fails at "Migrate database", restore
+  the project and re-run.
+- **Non-prod web is indexable.** robots/noindex for DEV and DEMO isn't enforced yet.
