@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { TrackedAnchor } from '@/components/Tracked';
 import { Badge, Button, Card, Container, DownloadIcon, Hairline, Kicker } from '@/components/ui';
 import { APP_DOWNLOAD } from '@/lib/app-download';
 import { SITE_NAME } from '@/lib/env';
@@ -38,9 +39,11 @@ export default function DownloadPage() {
 
           {available ? (
             <div className="flex flex-col gap-3">
-              <a
+              <TrackedAnchor
                 href={url}
                 download
+                event="App Downloaded"
+                eventProps={{ version: String(version) }}
                 className="btn btn-primary w-fit"
               >
                 <DownloadIcon /> Download APK
@@ -48,7 +51,7 @@ export default function DownloadPage() {
                   v{version}
                   {sizeMb ? ` · ${sizeMb} MB` : ''}
                 </span>
-              </a>
+              </TrackedAnchor>
               <p className="text-xs text-text-faint">
                 Android {minAndroid}+{releasedOn ? ` · Released ${releasedOn}` : ''}. Not on Google
                 Play yet — you&rsquo;ll install it directly (steps below).

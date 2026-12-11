@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { COUNTRY_LIST } from '@smomo/shared';
 
 import { CATEGORY_SLUG_LIST, type CategorySlug } from '@/lib/catalog';
+import { track } from '@/lib/analytics';
 import { CRAFTS, ROUTES } from '@/lib/landing-content';
 
 const NAME = Object.fromEntries(CRAFTS.map((c) => [c.slug, c.name])) as Record<CategorySlug, string>;
@@ -41,6 +42,7 @@ export function HeroFinder() {
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    track('Search', { category, city: city || 'any' });
     router.push(city ? `/${category}/${city}` : ROUTES.category(category));
   };
 
@@ -82,7 +84,11 @@ export function HeroFinder() {
             ↗
           </span>
         </button>
-        <Link href={ROUTES.postRequest} className="sm-btn sm-btn--line">
+        <Link
+          href={ROUTES.postRequest}
+          onClick={() => track('Request Started', { source: 'landing', category: 'any' })}
+          className="sm-btn sm-btn--line"
+        >
           Post Your Look
         </Link>
       </div>

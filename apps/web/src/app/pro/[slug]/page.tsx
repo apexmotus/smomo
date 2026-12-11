@@ -1,11 +1,11 @@
 import { faLocationDot } from "@fortawesome/free-solid-svg-icons";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { detectCountry, SOCIAL_PLATFORMS, socialUrl } from "@smomo/shared";
 
 import { Icon } from "@/components/Icon";
+import { TrackedLink } from "@/components/Tracked";
 import { Avatar, Container, Plate, StarIcon, Stars } from "@/components/ui";
 import { CATEGORY_LABEL, CATEGORY_SLUGS } from "@/lib/catalog";
 import { SITE_URL } from "@/lib/env";
@@ -85,6 +85,7 @@ export default async function ProviderPage({ params }: Params) {
   };
 
   const requestHref = `/app/request/new?target=${p.id}&category=${p.categories[0] ?? ""}`;
+  const requestEvent = { source: "pro_profile", category: p.categories[0] ?? "unknown" } as const;
   const photo = cardPhoto(p.avatar_url, 800);
   const name = p.business_name ?? "Provider";
 
@@ -154,9 +155,9 @@ export default async function ProviderPage({ params }: Params) {
           </div>
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
-              <Link href={requestHref} className="btn btn-light">
+              <TrackedLink href={requestHref} event="Request Started" eventProps={requestEvent} className="btn btn-light">
                 Request a booking
-              </Link>
+              </TrackedLink>
               {socials.map(({ platform, url }) => (
                 <a
                   key={platform.key}
@@ -272,16 +273,16 @@ export default async function ProviderPage({ params }: Params) {
             account first.
           </p>
         </div>
-        <Link href={requestHref} className="btn btn-light">
+        <TrackedLink href={requestHref} event="Request Started" eventProps={requestEvent} className="btn btn-light">
           Request a booking
-        </Link>
+        </TrackedLink>
       </section>
 
       {/* Sticky mobile CTA */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 p-3 backdrop-blur sm:hidden">
-        <Link href={requestHref} className="btn btn-primary btn-block">
+        <TrackedLink href={requestHref} event="Request Started" eventProps={requestEvent} className="btn btn-primary btn-block">
           Request a booking
-        </Link>
+        </TrackedLink>
       </div>
     </Container>
   );

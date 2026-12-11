@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 
 import './globals.css';
+import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { grotesk } from '@/lib/fonts';
 
 // Self-hosted (packages/ui-tokens/fonts), not next/font/google: that downloads the font from
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="console">
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         {children}
+        <SiteAnalytics />
       </body>
     </html>
   );

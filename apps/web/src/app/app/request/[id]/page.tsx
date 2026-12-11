@@ -19,6 +19,7 @@ import {
 
 import { Avatar, Badge, EmptyState, Skeleton, Stars } from '@/components/ui';
 import { categoryImage } from '@/lib/catalog';
+import { track } from '@/lib/analytics';
 import { api } from '@/lib/api';
 
 export default function RequestDetail() {
@@ -44,6 +45,7 @@ export default function RequestDetail() {
   const accept = useMutation({
     mutationFn: (offerId: string) => api.offers.accept(offerId),
     onSuccess: (res) => {
+      track('Offer Accepted', {});
       qc.invalidateQueries({ queryKey: ['my-bookings'] });
       router.push(`/app/booking/${res.bookingId}`);
     },

@@ -31,6 +31,7 @@ const ICONS = {
   disputes: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16h.01" /></>),
   people: icon(<><circle cx="9" cy="8" r="3.2" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M17 11.2A3.2 3.2 0 1 0 17 5" /><path d="M18 20a6.4 6.4 0 0 0-2-4.6" /></>),
   metrics: icon(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
+  insights: icon(<><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /><path d="M8 13v-2M11 13V9M14 13v-3" /></>),
 };
 
 const BUSINESS: Item[] = [
@@ -45,6 +46,7 @@ const BUSINESS: Item[] = [
 
 const PLATFORM: Item[] = [
   { href: '/platform', label: 'Platform', icon: ICONS.metrics },
+  { href: '/platform/insights', label: 'Insights', icon: ICONS.insights },
   { href: '/platform/verification', label: 'Verification', icon: ICONS.verification },
   { href: '/platform/reports', label: 'Reports', icon: ICONS.reports },
   { href: '/platform/disputes', label: 'Disputes', icon: ICONS.disputes },
