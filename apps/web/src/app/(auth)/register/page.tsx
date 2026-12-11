@@ -10,6 +10,7 @@ import { LoadingOverlay } from '@/components/LoadingSpinner';
 import { PasswordInput } from '@/components/PasswordInput';
 import { rememberTourRole } from '@/components/tour/Tour';
 import { CheckIcon, Field } from '@/components/ui';
+import { track } from '@/lib/analytics';
 import { api } from '@/lib/api';
 import { createClient } from '@/lib/supabase/client';
 
@@ -84,6 +85,7 @@ export default function RegisterPage() {
 
     const { data, error: signErr } = await supabase.auth.signUp({ email: addr, password });
     if (!signErr) {
+      track('Signed Up', {});
       if (!data.session) {
         setError('Almost there: we’ve emailed you a link to confirm your address. Open it, then log in to finish.');
         return false;

@@ -19,6 +19,7 @@ import {
 } from '@smomo/shared';
 
 import { Field, Steps } from '@/components/ui';
+import { track } from '@/lib/analytics';
 import { api } from '@/lib/api';
 import { categoryImage } from '@/lib/catalog';
 import { createClient } from '@/lib/supabase/client';
@@ -94,6 +95,7 @@ export default function NewRequest() {
         needs,
         needsNote: needsNote.trim() || null,
       });
+      track('Request Created', { category, mode, targeted: !!target });
       return res.id;
     },
     onSuccess: (id) => router.push(`/app/request/${id}`),

@@ -8,6 +8,7 @@ import './landing.css';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { PwaProvider } from '@/components/PwaProvider';
+import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { SITE_NAME, SITE_URL } from '@/lib/env';
 import { grotesk } from '@/lib/fonts';
 
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" className="min-h-[70vh]">{children}</main>
         <SiteFooter />
         <PwaProvider />
+        <SiteAnalytics />
       </body>
     </html>
   );
