@@ -64,6 +64,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next's own assets and static files.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)'],
+  // Everything except Next's own assets, Vercel's analytics endpoints and static files.
+  // `/_vercel` must stay outside the sign-in gate: it serves the Web Analytics and Speed
+  // Insights scripts to signed-out visitors too, and a redirect there hands the browser
+  // the login page in place of a script.
+  matcher: ['/((?!_next/static|_next/image|_vercel|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)'],
 };
