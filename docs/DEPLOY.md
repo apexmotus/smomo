@@ -8,7 +8,7 @@ push to main ─▶ DEV (auto) ─▶ smoke ─▶ DEMO (approval) ─▶ smoke 
 |---|---|---|---|---|---|
 | DEV | dev.smomo.co.za | api.dev.smomo.co.za | console.dev.smomo.co.za | `quuhukesyyqkerbjtmpw` (free org) | no |
 | DEMO | demo.smomo.co.za | api.demo.smomo.co.za | console.demo.smomo.co.za | `qsowyldkuyrlwwhmkskk` (free org) | **yes, shown to clients** |
-| PROD | www.smomo.co.za (smomo.co.za redirects) | smomo-api.vercel.app | admin.smomo.co.za | `ltnjiihfgvwtzrmtkclh` (apex-products, Pro) | **yes, top priority** |
+| PROD | www.smomo.co.za (smomo.co.za redirects) | smomo-api.vercel.app | console.smomo.co.za | `ltnjiihfgvwtzrmtkclh` (apex-products, Pro) | **yes, top priority** |
 
 Every stage runs on the same three Vercel projects (`smomo` = web, `smomo-api`,
 `smomo-admin`) in the `apex-dev-3eb17e33` team, all from the same commit. Only the hosts and the database differ. The mobile app
@@ -94,11 +94,14 @@ for CI builds only.
 - `demo`, `production`: required reviewer, `main` only.
 
 **Vercel:**
-- Team `apex-dev-3eb17e33` owns `smomo.co.za` (DNS at GoDaddy).
-- Production domains: `smomo.co.za` + `www.smomo.co.za` → web, `admin.smomo.co.za` → admin.
+- Team `apex-dev-3eb17e33` owns the `smomo.co.za` domain (DNS at GoDaddy). The CLI can only
+  alias hosts on a domain the team owns, so it must stay in this team.
+- Production domains: `smomo.co.za` + `www.smomo.co.za` → web, `console.smomo.co.za` → admin.
   The api's production host is `smomo-api.vercel.app`.
 - DEV/DEMO hosts (`dev`, `api.dev`, `console.dev`, `demo`, `api.demo`, `console.demo`) are
-  CNAME records at GoDaddy pointing to `cname.vercel-dns.com`.
+  CNAME records at GoDaddy pointing to `cname.vercel-dns.com`. Each is also attached to its
+  project tied to a placeholder branch (`stage-dev` / `stage-demo`), so a `--prod` deploy
+  never moves it; only the pipeline's `vercel alias set` does.
 - Each project's Root Directory is `apps/<name>`.
 - Git integration is disconnected.
 - Deployment Protection → Vercel Authentication is **disabled**.
